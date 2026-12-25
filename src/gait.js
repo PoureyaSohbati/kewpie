@@ -13,10 +13,13 @@ const table=(keys)=>x=>{
   }
   return keys.at(-1)[1]
 }
-export const strideLength=table([[0,.34],[.5,.50],[1.1,.72],[1.6,.86],[2.3,1.02],[3,1.21],[3.6,1.40],[4.5,1.66],[5.5,1.92],[6.5,2.15],[8,2.5]])
-// How much of its cycle a foot spends on the ground. The faster she goes the
-// shorter it gets, because a leg can only sweep back so far.
-export const dutyAt=speed=>clamp(.44/strideLength(speed),.17,.66)
+export const strideLength=table([[0,.28],[.5,.42],[1.1,.60],[1.6,.74],[2.3,.92],[3,1.10],[3.6,1.30],[4.5,1.56],[5.5,1.82],[6.5,2.05],[8,2.42]])
+// How far a planted foot travels under her before it has to leave. Her elbow
+// and knee stay close to her body, so the sweep is short. At a gallop the
+// bending back adds to it.
+export const sweep=speed=>mix(.31,.38,smooth(3.2,6,speed))
+// So the faster she goes, the less of its cycle a foot spends on the ground.
+export const dutyAt=speed=>clamp(sweep(speed)/strideLength(speed),.15,.64)
 
 // Feet in the rig's order: right fore, right hind, left fore, left hind.
 export const gaits=[
@@ -92,7 +95,7 @@ export const swing=u=>{u=clamp(u);return u*u*u*(10+u*(6*u-15))}
 // back as it lands, so it meets the ground at nearly the ground’s speed.
 export function stepping(u,duty){
   u=clamp(u)
-  const c=(1-duty)/duty,back=Math.min(1.9,.52*c),leave=Math.min(1.1,.34*c)
+  const c=(1-duty)/duty,back=Math.min(1.1,.34*c),leave=Math.min(.9,.30*c)
   const h=u*u*(3-2*u)-leave*u*(1-u)**2+back*u*u*(1-u)
   return (c*u+h)/(c+1)
 }

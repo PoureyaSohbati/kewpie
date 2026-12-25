@@ -36,7 +36,7 @@ export class Mover{
       return {k,i,hind,sign:i<2?-1:1,b,
         long:[b[0].distanceTo(b[1]),b[1].distanceTo(b[2]),b[2].distanceTo(b[3])],
         pastern:atan2(b[3].z-b[2].z,b[2].y-b[3].y),tilt:atan2(b[3].z-b[0].z,b[0].y-b[3].y),
-        at:V(),from:V(),yaw:0,fromYaw:0,down:true,u:1,stance:0,wait:0,high:0,phase:0,load:1,
+        at:V(),from:V(),yaw:0,fromYaw:0,down:true,u:1,stance:0,bend:0,wait:0,high:0,phase:0,load:1,
         paw:b[3].clone(),pawYaw:0,toes:0,angle:0}
     })
     this.neck=[bind[1].distanceTo(bind[extra.nape]),bind[extra.nape].distanceTo(bind[3])]
@@ -222,6 +222,7 @@ export class Mover{
   }
 
   body(d,s,time,dt,dog,g,world){
+    this.dt=dt
     const {p,q,bind,legs}=this
     const go=this.going,speed=this.speed.x
     const w=trunk(this.gait,this.phase,speed)
@@ -273,8 +274,11 @@ export class Mover{
       const end=l.hind?hip:chest,root=l.b[0]
       const dx=l.paw.x-(root.x+end.x),gap=l.paw.z-(end.z+root.z-(l.hind?bind[0].z:bind[1].z))
       const dz=l.hind?gap-(.052*go*sin(w.flex)*2):gap-this.glide(gap-(l.b[3].z-l.b[0].z))
-      const long=l.long[0]+l.long[1]+l.long[2]*(l.hind?.97:.93)-.004
-      const top=l.paw.y+sqrt(max(.01,long*long-dx*dx-dz*dz))
+      // The highest this end can ride with the paw where it is.
+      const [A,B,C]=l.long,low=B+C*(l.hind?.96:.92)-.003,across=dx*dx
+      const limit=this.limit(l),lean=atan2(dz,.35)
+      const past=l.hind?lean<limit:lean>limit
+      const top=l.paw.y+(past?A*cos(limit)+sqrt(max(.004,low*low-across-(dz-A*sin(limit))**2)):sqrt(max(.01,(A+low)**2-across-dz*dz)))
       const over=end.y+root.y-(l.hind?bind[0].y:bind[1].y)-top
       const i=l.hind?0:1
       drop[i]=max(drop[i],over*l.load)
@@ -324,9 +328,13 @@ export class Mover{
     for(const l of legs)this.leg(l,d,flex)
   }
   hang(i,parent){this.p[i].copy(this.bind[i]).sub(this.bind[parent]).applyQuaternion(this.q[parent]).add(this.p[parent])}
+  // How far the upper arm swings forward, and the thigh back. Both are
+  // wrapped in muscle and coat, and stay close to her ribs and flank.
+  limit(l){return (l.hind?mix(-4,-10,this.fast):mix(2,-2,this.fast))*deg}
+
   // Her shoulder blade isn’t fixed to bone. It slides along the ribs and
   // gives a front leg a good part of its reach.
-  glide(gap){return clamp(.30*gap,-.062,.066)}
+  glide(gap){return .034*Math.tanh(.22*gap/.034)}
 
   // The last few centimetres to something on the ground, shared between
   // the neck, the shoulders and the head.
@@ -433,6 +441,35 @@ export class Mover{
     const mid=p[k+1].copy(root).addScaledVector(axis,along).addScaledVector(pole,high)
     if(l.hind&&d.sploot>.3)mid.y=max(mid.y,.062)
     if(!l.hind&&d.down>.3)mid.y=max(mid.y,.046)
+    // Keep the elbow or knee within its limit, easing into it, and let the
+    // two bones below make up the rest of the reach.
+    const free=1-max(d.sit,d.down,d.sploot)
+    if(free>.01){
+      const f=V(0,0,1).applyQuaternion(q[girdle]),dn=V(0,-1,0).applyQuaternion(q[girdle])
+      const bone=mid.clone().sub(root).divideScalar(A),across=bone.dot(out)*l.sign
+      const swing=atan2(bone.dot(f),bone.dot(dn)),limit=this.limit(l),soft=7*deg,s=l.hind?-1:1
+      const over=s*(swing-limit)/soft
+      const held=limit-s*soft*(over>30?0:Math.log1p(Math.exp(-over)))
+      const a=mix(swing,held,free),flat=sqrt(max(0,1-across*across))
+      mid.copy(root).addScaledVector(f,A*flat*sin(a)).addScaledVector(dn,A*flat*cos(a)).addScaledVector(out,l.sign*A*across)
+      const line=paw.clone().sub(mid)
+      let far=line.length()
+      line.divideScalar(far||1)
+      const all=(B+C)*.998
+      if(far>all){paw.addScaledVector(line,all-far);far=all}
+      far=max(far,abs(B-C)+.012)
+      const part=(B*B-C*C+far*far)/(2*far),bow=sqrt(max(0,B*B-part*part))
+      // The hock always points back. The wrist folds forward in the air and
+      // gives backwards under her weight.
+      const was=wrist.clone().sub(mid);was.addScaledVector(line,-was.dot(line))
+      const way=F.clone().multiplyScalar(l.hind?-1:1);way.addScaledVector(line,-way.dot(line)).normalize()
+      if(!l.hind)l.bend+=(clamp(was.dot(way)/max(.012,bow),-1,1)-l.bend)*(this.dt?damp(this.dt,.028):1)
+      const bend=l.hind?1:l.bend
+      wrist.copy(mid).addScaledVector(line,part).addScaledVector(way,bow*bend)
+      // With the wrist nearly in line there’s a sliver of slack. Take it up.
+      const fix=wrist.clone().sub(mid);wrist.copy(mid).addScaledVector(fix,B/(fix.length()||1))
+      const end=paw.clone().sub(wrist);paw.copy(wrist).addScaledVector(end,C/(end.length()||1))
+    }
     const facing=turnY(atan2(F.x,F.z)*.8+l.pawYaw*.2)
     this.aim(k,k+1,facing);this.aim(k+1,k+2,facing);this.aim(k+2,k+3,facing)
     let toes=l.toes
