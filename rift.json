@@ -2,8 +2,8 @@
   "rift": "0.1",
   "id": "kewpie",
   "title": "Where she leads",
-  "version": "0.4.1",
-  "build": 54,
+  "version": "0.4.2",
+  "build": 55,
   "entry": "index.html",
   "access": {
     "visibility": "public"

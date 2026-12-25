@@ -155,10 +155,11 @@ async function start(){
     closePrompt()
     voice.start({origin})
   }
+  let pendingVoice=false
   function welcome(){
     if(freeWalk)return
     if(link.embedded){
-      if(!worldHello){manualVoice();return}
+      if(!worldHello){pendingVoice=true;manualVoice();return}
       if(g.playing&&origin&&!document.hidden){
         hint('Kewpie is all ears',2)
         voice.start({origin})
@@ -254,7 +255,6 @@ async function start(){
   }
   function ask(title,note,yes,no,accept,decline){
     modal=true;resetControls()
-    startTree.hidden=true
     $('heading').textContent=title;$('description').textContent=note
     $('yes').hidden=!yes;$('yes').textContent=yes;$('no').textContent=no
     $('yes').onclick=()=>{sound.start();accept()}
@@ -294,36 +294,19 @@ async function start(){
   function manual(){
     camera.stop();report('manual')
   }
-  let askAtTree=false
-  const startTree=document.createElement('button')
-  startTree.id='startTree'
-  startTree.textContent='Meet Kewpie at the tree'
-  startTree.hidden=true
-  $('ask').append(startTree)
-  startTree.onclick=()=>{
-    if(g.ready||!land.festive)return
-    sound.start();manual();resetControls()
-    g.review('S11')
-    // Going straight to her skips the greeting, and with it her question.
-    askAtTree=link.embedded&&!worldHello
-    if(link.embedded&&worldHello)welcome()
-  }
+  // The meadow is the opening. Hand tracking stays opt-in through Settings.
   function askCamera(){
-    if(!g.ready&&link.embedded&&!worldHello&&land.festive&&!freeWalk){
-      ask('Where she leads','Follow Kewpie through the winter meadow or meet her by the presents.',
-        'Meet at the tree','Start walking',startTree.onclick,manual)
-      return
-    }
     ask('Let the camera see your hands?',
-      freeWalk?'Brush the grass and make snowballs with your hands. Video stays on this device. Nothing is recorded.':
-      'Brush the grass, pet Kewpie and throw with your hands. Video stays on this device. Nothing is recorded.',
+      'Brush the grass and reach out with your hands. Video stays on this device. Nothing is recorded.',
       'Use camera','Use taps or keys',()=>camera.start(origin),manual)
-    startTree.hidden=!!(g.ready||!land.festive||freeWalk)
   }
   onWorld=()=>{
-    if(!g.ready&&modal&&g.playing&&handState==='manual')askCamera()
     $('showCommand').hidden=freeWalk
-    if(askAtTree){askAtTree=false;welcome()}
+    if(paused)$('choice-camera').hidden=false
+    // A slow profile response must neither interrupt the opening nor lose
+    // the world's speech request when the greeting has already begun.
+    if(pendingVoice&&g.section==='S04'&&g.playing&&!paused&&!modal)welcome()
+    pendingVoice=false
   }
   let album=null
   const held=()=>modal||paused||draft?.writing||!g.playing||document.hidden||!!album?.active
@@ -540,7 +523,8 @@ async function start(){
   function suspend(){
     resetControls();camera.stop();g.tracking=false;voice.stop();sound.stop()
     $('camera').hidden=true
-    if(handState!=='manual'&&!g.ready)askCamera()
+    pendingVoice=false
+    if(handState==='request'||handState==='starting'){modal=false;$('ask').hidden=true}
     handState='manual'
   }
   function size(){
@@ -571,7 +555,10 @@ async function start(){
       suspend()
       paused=false;$('options').hidden=true
     }
-    if(!was&&g.playing&&!g.ready)askCamera()
+    if(!was&&g.playing&&!g.ready){
+      g.begin()
+      canvas.focus({preventScroll:true})
+    }
   }
   if(atTree)g.review('S11')
   const gifts=!freeWalk&&exhibit?.giftBatch?(await import('./presents.js')).giftsUI({

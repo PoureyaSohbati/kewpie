@@ -12,6 +12,7 @@ const $=id=>document.getElementById(id)
 export function giftsUI({scene,batch,g,cam,canvas,sound,held,enterName,reset,direct,loadVisitor,dogModels}){
   const bar=document.createElement('section')
   bar.id='presents'
+  bar.hidden=true
   bar.setAttribute('aria-label','Christmas presents')
   bar.innerHTML=`
     <button id="openPresents" class="primary" aria-keyshortcuts="G" hidden>${present}<span>Find my present</span><kbd>G</kbd></button>
@@ -257,6 +258,7 @@ export function giftsUI({scene,batch,g,cam,canvas,sound,held,enterName,reset,dir
       const p=g.playtime
       opener.hidden=!available||held()
       play.hidden=!p||held()
+      bar.hidden=opener.hidden&&play.hidden
       models?.render(g,cam,dog,hands)
       const mode=p?.stage||''
       if(previous!==mode){

@@ -191,9 +191,6 @@ body:has(#devices button:not([hidden])) #leaveGifts{top:calc(var(--t) + 53px)}
 #toyNote{bottom:calc(var(--b) + 72px);width:94%;pointer-events:none;text-align:center;text-wrap:balance;font:500 16px/1.25 system-ui;color:#fff9ed;text-shadow:0 1px 4px #0b0c20,0 2px 12px #000}
 #toyPlay[data-mode="choose"] #toyNote{top:calc(var(--t) + 5px);bottom:auto;width:50%;font:italic clamp(23px,3.1vw,35px)/1.24 Georgia,serif}
 #toyPlay::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#05092747,transparent 19%,transparent 75%,#0409206b)}
-#startTree{margin:14px auto -8px;background:transparent;border-color:transparent;color:var(--warm)}
-#startTree::after{content:" →";font-size:17px}
-#startTree:hover{text-decoration:underline;text-underline-offset:4px}
 #toyChoices{bottom:calc(var(--b) + 9px);display:flex;border-radius:34px;padding:4px;gap:3px}
 #giftName{pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text;min-width:0;width:clamp(142px,34vw,200px);padding:10px 14px;background:#070a154d;color:var(--cream);border:1px solid var(--thin);border-radius:30px;font:500 16px system-ui}
 #giftName::placeholder{color:#fff8e8d1}

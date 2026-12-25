@@ -1,6 +1,18 @@
 # Where she leads
 
-[Walk with Kewpie](https://poureyasohbati.github.io/kewpie/) · [Start at the tree](https://poureyasohbati.github.io/kewpie/?section=S11) · [Go straight to the presents](https://poureyasohbati.github.io/kewpie/?section=S11&gifts) · [Take the mountain pass](https://poureyasohbati.github.io/kewpie/?mountain)
+[Enter the meadow](https://poureyasohbati.github.io/kewpie/) on a winter evening. The walk begins in the grass. Tap or press **Space** to move forward when you’re ready.
+
+## Playing through Dreamspace
+
+Choose **Where she leads** from your registered worlds for optional voice commands and shared hand tracking. Dreamspace asks before listening. To play through a GitHub repository portal, choose **GitHub repo** and enter `PoureyaSohbati/kewpie`. That route supports taps and keys. Both routes open in the meadow.
+
+- **Desktop.** Use **WASD** to walk, **Shift** to run, and **Space** to interact. Use the mouse or arrow keys to look around. **Esc** releases mouse look.
+- **Touch.** Use the sticks to move and look around. Tap to interact and swipe to throw.
+- **Settings.** Pause at any time. You can enable hand tracking here in a supported world or standalone browser. In the standalone game, choosing voice controls downloads an English speech model of about 40 MB. The standalone recognizer runs on your device.
+- For a lighter scene, add `?lite` to the main link. Reduced motion is available in settings. The ending has fireworks and brief flashes.
+
+<details>
+<summary>Walkthrough, controls and scene links (spoilers)</summary>
 
 Follow Kewpie from the meadow into the snow. The walk leads to the Christmas tree on the first hill. Choose **Find my present** or press **G** and open the box with your name on it. Watch the right side of the tree as the lid lifts.
 
@@ -20,15 +32,11 @@ Choose either dog before taking your present. **Both dogs** or **B** brings you 
 
 **Stop playing** leaves any game, including a throw or tug. Use **X** or press **Esc** while playing with a present. **Play together** brings the dogs back without repeating Kira’s entrance. The settings button pauses the walk. When you’re ready to continue from the tree, look up for three seconds.
 
-## In the Rift
+[Start at the tree](https://poureyasohbati.github.io/kewpie/?section=S11) · [Go straight to the presents](https://poureyasohbati.github.io/kewpie/?section=S11&gifts) · [Take the mountain pass](https://poureyasohbati.github.io/kewpie/?mountain)
 
-Walk to an available doorway and press **E**, or tap **Use**. Choose **GitHub repo**, enter `PoureyaSohbati/kewpie` and launch it. Walk through when the scene appears. Choose **Meet at the tree** to get straight to the gifts. In a repository portal, use taps or keys and enter a first name at the tree. When a registered world supplies a player name, the gift labels use that name. Guests choose their own name for this game.
+In a registered world, your profile name determines which present opens. Guests can enter a first name at the tree.
 
-## Controls
-
-- On desktop, use **WASD** to walk, **Shift** to run, and **Space** to interact. Use the mouse or arrow keys to look around. Press **Esc** to release mouse look. On touch screens, use the two sticks, tap to interact, and swipe to throw.
-- Say **“Do you?”** to see Kewpie tilt her head. The keyboard shortcut is **T**. Voice and hand tracking are optional. In a standalone secure browser, opt in to use a camera or download the English speech model (about 40 MB). Audio and video stay on the device. A registered Rift world can supply speech and hand tracking when allowed.
-- For a lighter scene, add `?lite` to the main link. The ending includes fireworks and brief flashes. Reduced motion is available in settings.
+</details>
 
 ## Running a copy
 
