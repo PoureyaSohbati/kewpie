@@ -283,7 +283,7 @@ export class Story {
       return
     }
     if(d.pace>.22){
-      const foot=Math.floor(d.stride*4)
+      const foot=d.landings??Math.floor(d.stride*4)
       if(this.foot!==foot){
         this.fx.sound.puff(347+(foot%2)*250,.15/(1+range*.31),.147)
         this.foot=foot

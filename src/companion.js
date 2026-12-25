@@ -1,7 +1,7 @@
 // S03–S14 · Authored Kewpie pose clips. Every behaviour is selected through
 // the table. Pure simulation in metres and seconds, independent of rendering.
 import {clamp,damp,ramp,mix,smooth,bearing,distance,wrap,between,along} from './land.js'
-import {strideAt} from './anatomy.js'
+import {strideLength} from './gait.js'
 import {parkJump} from './jump.js'
 const arc=(a,b,x)=>Math.max(0,1-(2*clamp((x-a)/(b-a))-1)**2)
 const neutral={
@@ -69,6 +69,7 @@ export class Companion {
     this.table=table;this.pos=land.sighting.slice()
     this.yaw=bearing(this.pos,land.clearing)
     this.targetYaw=this.yaw;this.age=0;this.stride=0;this.pace=0;this.race=0;this.speed=0
+    this.spin=0;this.was=0;this.glad=0;this.rate={}
     this.pose={...neutral};this.visible=false;this.carry=null
     this.do(table.initial)
   }
@@ -85,6 +86,8 @@ export class Companion {
         this.yaw=wrap(this.yaw-this.pose.spin)
         this.pose.spin=0
       }
+      // Arriving is the happiest moment of a dog’s day.
+      if(id==='listen'&&['runIn','come','cantReach','jump'].includes(this.id))this.glad=1
       this.id=id;this.age=0;this.clip=clips[row.clip];this.overlay=null
     }
     return true
@@ -98,19 +101,24 @@ export class Companion {
       // A single high-refresh step can be below the stationary look threshold.
       this.targetYaw=bearing(this.pos,pos)
       this.speed=d/dt
-      this.stride=(this.stride+d/strideAt(this.speed))%1
+      this.stride=(this.stride+d/strideLength(this.speed))%1
       this.pos=pos
     }
   }
   chase(goal,speed,dt,tolerance=.05){
     const d=distance(this.pos,goal)
     if(d<=tolerance)return true
-    const step=Math.min(d,dt*Math.min(speed,Math.sqrt(d*29)))
+    // She turns before she goes: slower while she faces the wrong way, and
+    // up to speed over the first stride instead of in a single frame.
+    const off=Math.abs(wrap(bearing(this.pos,goal)-this.yaw))
+    const ready=mix(.10,1,smooth(1.9,.5,off))
+    const top=Math.max(1.1,this.was)+dt*24
+    const step=Math.min(d,dt*Math.min(speed*ready,Math.sqrt(d*29),top))
     this.move(between(this.pos,goal,step/d),dt)
     return d-step<=tolerance
   }
   begin(dt){
-    this.age+=dt;this.speed=0
+    this.age+=dt;this.was=this.speed;this.speed=0
     if(this.overlay&&(this.overlay.age+=dt)>=this.overlay.duration)this.overlay=null
   }
   end(dt,g){
@@ -121,7 +129,11 @@ export class Companion {
     const speedAlong=smooth(.04,1.4,this.speed)
     this.pace=mix(this.pace,speedAlong,damp(dt,.065))
     this.race=mix(this.race,smooth(1.65,4.4,this.speed),damp(dt,.088))
-    this.yaw+=clamp(wrap(this.targetYaw-this.yaw),-dt*7.85,dt*7.85)
+    // Turning builds up and dies away. The rate limits are a quick dog’s.
+    const left=wrap(this.targetYaw-this.yaw),quick=mix(5.4,7.4,speedAlong)
+    const want=clamp(left*(8.5+3*speedAlong),-quick,quick)
+    this.spin+=clamp(want-this.spin,-dt*52,dt*52)
+    this.yaw+=Math.abs(this.spin*dt)>Math.abs(left)&&this.spin*left>0?left:this.spin*dt
     const near=distance(this.pos,g.pos)
     const look=['watch','listen','sit','stay','down','jump','come','keep','tug','offerGift','drop','leaveIt','sploot','wait'].includes(id)
     if(look){
@@ -152,8 +164,11 @@ export class Companion {
     }
     goal.pitch-=.71*goal.sniff
     for(const k of Object.keys(neutral)){
-      const tau=k==='sit'||k==='down'?.165:k==='pitch'||k==='turn'?.094:k==='jaw'?.042:.065
-      p[k]=mix(p[k],goal[k],damp(dt,tau))
+      // Eased at both ends. Getting down or up takes most of a second.
+      const time={sit:.36,down:.44,sploot:.34,pitch:.17,turn:.17,tilt:.15,lean:.2,sniff:.13,crouch:.11,ears:.10,blink:.05,jaw:.075}[k]??.10
+      const w=2/time,n=w*dt,e=1/(1+n+.48*n*n+.235*n*n*n),gap=p[k]-goal[k],v=((this.rate[k]||0)+w*gap)*dt
+      this.rate[k]=((this.rate[k]||0)-w*v)*e
+      p[k]=goal[k]+(gap+v)*e
     }
     // The jump's contacts have their own timing curves. Filtering them
     // here would leave her rotating after her first paw touches the field.
@@ -166,12 +181,16 @@ export class Companion {
       p.crouch=goal.crouch
       p.down*=1-smooth(0,.26,age)
       p.sit*=1-smooth(0,.26,age)
+      for(const k of ['lift','rear','spin','crouch','down','sit'])this.rate[k]=0
     }
     p.breath=Math.sin(3.8*t);p.wag=Math.sin(t*(9+this.pace*4))*(id==='lean'||id==='gaze'?.22:1)
     if(p.squat)p.wag*=1-.94*p.squat
+    if(this.overlay?.id==='pet')this.glad=Math.max(this.glad,.75)
+    this.glad=Math.max(0,this.glad-dt*.17)
+    p.joy=smooth(.1,.7,this.glad)*(1-p.down)*(1-.65*p.sit)*(1-this.pace)*smooth(4.5,2.5,near)*(this.carry||g.quiet?0:1)
     p.shut=Math.max(p.blink,ramp(3.87,3.93,3.96,4.08,t%4.15))
     p.a=this.stride*2*Math.PI;p.race=this.race;p.pace=this.pace
-    p.strideLength=strideAt(this.speed)
-    p.pant=this.carry?0:Math.max(0,p.jaw-.49)*.27*Math.sin(t*11)
+    p.strideLength=strideLength(this.speed)
+    p.pant=this.carry?0:Math.max(0,p.jaw-.49)*.27*Math.sin(t*23)
   }
 }

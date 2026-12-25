@@ -130,7 +130,8 @@ export class Kewpie {
     const floor=g.beach?null:(x,z)=>contactHeight(g,x,z)
     if(this.studio){
       this.follow.pose(d,s,g.time,!g.quiet)
-      this.studio.pose(d,s,g.time,this.follow,root.matrixWorld,floor)
+      this.studio.pose(d,s,g.time,this.follow,root.matrixWorld,floor,dog,g)
+      dog.landings=this.studio.mover.landings
     }else if(floor)fitPads(s,root.matrixWorld,floor)
     const hip=world(s.hip),chest=world(s.chest)
     const span=(v,p)=>v.set(p.x,p.z,p.y-g.height(p.x,p.z))

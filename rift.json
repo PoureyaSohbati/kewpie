@@ -3,7 +3,7 @@
   "id": "kewpie",
   "title": "Where she leads",
   "version": "0.4.0",
-  "build": 50,
+  "build": 51,
   "entry": "index.html",
   "access": {
     "visibility": "public"

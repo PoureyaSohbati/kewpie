@@ -5,6 +5,8 @@ import {V,quat} from './shapes.js'
 import {clamp,ramp,smooth} from './land.js'
 import {rest,fitPads,joint,tailScale} from './anatomy.js'
 import {jumpLimb} from './jump.js'
+import {extra,parents as tree} from './spine.js'
+import {Mover} from './motion.js'
 
 // The ring and ribbon are below the muzzle in the neutral pose. Blend
 // across the moment the game switches from reaching to carrying. A catch
@@ -45,20 +47,22 @@ export function studioPose(dog,g){
   return d
 }
 
-export function installRig(skin){
-  if(skin?.bones.length!==23)throw Error('Expected the 23-joint Kewpie rig')
-  const bones=skin.bones
+export function installRig({skeleton,bind}){
+  if(skeleton?.bones.length!==extra.count)throw Error('Expected Kewpie’s 23 joints and the 5 added ones')
+  const bones=skeleton.bones
   // The fur, skin and cast shadow share this leaf joint. Scale once at
   // its anchored base so the original wag and hip motion still apply.
   bones[joint.tail].scale.setScalar(tailScale)
-  const parents=bones.map(b=>bones.indexOf(b.parent))
-  const bind=bones.map((b,i)=>V().setFromMatrixPosition(skin.boneInverses[i].clone().invert()))
-  const bindQ=bones.map(b=>b.quaternion.clone())
-  const local=bones.map(b=>b.position.clone())
+  // The hand-matched tricks were posed on the original joints, where the
+  // front legs and the neck hang straight from the hip bone.
+  const parents=[-1,0,0,1,3,3,3,0,7,8,9,0,11,12,13,0,15,16,17,0,19,20,21]
+  const bindQ=bones.map(()=>new T.Quaternion())
+  const local=bind.map((v,i)=>v.clone().sub(bind[parents[i]]||V()))
+  const mover=new Mover(bind)
   const baseHeight=bind[0].y/rest.hip.y,span=(bind[1].z-bind[0].z)/(rest.chest.z-rest.hip.z)
   const scale=V(.96,baseHeight,span),dir=V(),target=V()
   const p=bind.map(v=>v.clone()),q=bind.map(()=>new T.Quaternion())
-  const inverse=new T.Quaternion()
+  const inverse=new T.Quaternion(),at=V(),turn=new T.Quaternion()
   const limbs=[7,11,15,19].map(k=>p.slice(k,k+4))
   const stance=[7,11,15,19].map(k=>bind.slice(k,k+4))
   const spine=bind[0].distanceTo(bind[1]),neck=bind[1].distanceTo(bind[3])
@@ -75,7 +79,9 @@ export function installRig(skin){
     p[i].copy(local[i]).applyQuaternion(q[parent]).add(p[parent])
     q[i].copy(q[parent]).multiply(bindQ[i])
   }
-  function pose(d,s,time,follow,world,height){
+  // Poses the tricks: the jump from her park video, catches, the tug and
+  // the potty break. Everything else is the mover’s.
+  function trick(d,s,time,follow,world,height){
     const wave=Math.sin(4.21*time)
     point(0,rest.hip,s.hip)
     point(1,rest.chest,s.chest)
@@ -156,22 +162,48 @@ export function installRig(skin){
       for(let i=0;i<3;i++)aim(k+i,k+i+1)
       s.legs[limb][3].copy(p[k+3])
     }
+    // The added joints lie along the straight back and neck of these poses.
+    for(const i of [extra.loin,extra.ribs]){q[i].copy(q[0]);p[i].copy(bind[i]).sub(bind[0]).applyQuaternion(q[0]).add(p[0])}
+    q[extra.nape].copy(q[1]);p[extra.nape].lerpVectors(p[1],p[3],.5)
+    for(const [i,ear] of [[extra.tipL,4],[extra.tipR,5]]){q[i].copy(q[ear]);p[i].copy(bind[i]).sub(bind[ear]).applyQuaternion(q[ear]).add(p[ear])}
+  }
+  // How much of the pose belongs to a trick. It takes over within a few
+  // frames, and hands her back to her own feet as soon as she has landed.
+  let hold=0,last=-1
+  function trickWeight(d,time){
+    const want=Math.max(d.jumpAt>=0?ramp(0,.12,2.36,2.52,d.jumpAt):0,smooth(.03,.24,d.rear),smooth(.02,.3,d.brace),smooth(.02,.3,d.squat||0))
+    const dt=time-last
+    last=time
+    if(dt<0||dt>.2)hold=want
+    else hold+=clamp(want-hold,-dt*5.5,dt*9)
+    return hold
+  }
+  function pose(d,s,time,follow,world,height,dog,g){
+    const w=trickWeight(d,time)
+    const m=mover.pose(d,s,time,world,height,dog,g,w)
+    if(w>0){
+      trick(d,s,time,follow,world,height)
+      const k=smooth(0,1,w)
+      for(let i=0;i<bones.length;i++){m.p[i].lerp(p[i],k);m.q[i].slerp(q[i],k)}
+      if(w>.5)mover.stand(m.p,world)
+    }
     // The game already rotates the parent by heading, spin and ground tilt.
     for(let i=0;i<bones.length;i++){
-      const bone=bones[i],j=parents[i]
+      const bone=bones[i],j=tree[i]
       if(j<0){
-        bone.position.copy(p[i])
-        bone.quaternion.copy(q[i])
+        bone.position.copy(m.p[i])
+        bone.quaternion.copy(m.q[i])
       }else{
-        inverse.copy(q[j]).invert()
-        bone.position.subVectors(p[i],p[j]).applyQuaternion(inverse)
-        bone.quaternion.multiplyQuaternions(inverse,q[i])
+        inverse.copy(m.q[j]).invert()
+        bone.position.subVectors(m.p[i],m.p[j]).applyQuaternion(inverse)
+        bone.quaternion.multiplyQuaternions(inverse,m.q[i])
       }
       bone.quaternion.normalize()
     }
     // Return the fitted sockets for petting, toy physics and contact light.
-    s.hip.copy(p[0]);s.chest.copy(p[1]);s.head.copy(p[3])
-    s.mouth.set(0,-.012,.053).applyQuaternion(q[6]).add(p[6])
+    s.hip.copy(m.p[0]);s.chest.copy(m.p[1]);s.head.copy(m.p[3])
+    s.mouth.copy(m.mouth(at))
+    for(let limb=0;limb<4;limb++)s.legs[limb][3].copy(m.p[10+4*limb])
   }
-  return {bones,pose}
+  return {bones,pose,mover}
 }

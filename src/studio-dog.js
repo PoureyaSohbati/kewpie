@@ -4,12 +4,13 @@ import * as T from '../lib/three.module.min.js'
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js'
 import {lightSurface} from './daylight.js'
 import {installRig,studioPose} from './studio-rig.js'
+import {flexible} from './spine.js'
 import {tongue} from './features.js'
 import {smooth} from './land.js'
 import {eyelids} from './studio-face.js'
 import {expression,upperCanines,liftLip} from './muzzle.js'
 
-function surface(mesh,part,touch,blink,pigment,curl){
+function surface(mesh,part,touch,blink,pigment,curl,flank){
   const mat=mesh.material
   mesh.frustumCulled=false
   mesh.castShadow=part==='base'
@@ -19,6 +20,14 @@ function surface(mesh,part,touch,blink,pigment,curl){
     lightSurface(shader)
     if(part!=='eyes')liftLip(shader,curl)
     if(part==='fur'||part==='base'){
+      // Her ribs and belly swell with each breath, coat and all.
+      shader.uniforms.flank=flank
+      shader.vertexShader='uniform float flank;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        float ribs=smoothstep(-.21,-.03,position.z)*(1.-smoothstep(.09,.19,position.z))
+          *smoothstep(.22,.30,position.y)*(1.-smoothstep(.47,.55,position.y));
+        transformed.xy+=normalize(vec2(position.x*1.4,position.y-.41)+vec2(1e-5))*ribs*flank;
+      `)
       // Pressure is measured in the dog's posed space, after skinning.
       shader.uniforms.padTouch=touch
       shader.vertexShader='uniform vec4 padTouch;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`
@@ -46,8 +55,8 @@ export function dress(body,lite){
   const {base,whiskers,eyes,fur}=parts
   if(!base?.material.map||!base.material.normalMap||!fur||!eyes||!whiskers)
     throw Error('Incomplete Kewpie mesh')
-  for(const [part,mesh] of Object.entries(parts))surface(mesh,part,touch,blink,base.material.map,curl)
-  const rig=installRig(base.skeleton)
+  const rig=installRig(flexible([base,whiskers,eyes,fur]))
+  for(const [part,mesh] of Object.entries(parts))surface(mesh,part,touch,blink,base.material.map,curl,rig.mover.flank)
   base.material.map.anisotropy=lite?1:4
   const canines=upperCanines(rig.bones[3])
   const tongueTip=tongue(rig.bones[6],lite)
@@ -69,7 +78,7 @@ export function dress(body,lite){
     eyes.visible=distance<8
     whiskers.visible=distance<(lite?3:5)
   }
-  return {body,pose:rig.pose,prepare:studioPose,detail,face:{head:rig.bones[3],canines,curl},coat:{base,fur,touch}}
+  return {body,pose:rig.pose,mover:rig.mover,prepare:studioPose,detail,face:{head:rig.bones[3],canines,curl},coat:{base,fur,touch}}
 }
 
 export async function loadStudioDog(lite){

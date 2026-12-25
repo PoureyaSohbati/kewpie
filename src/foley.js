@@ -79,7 +79,9 @@ export class LocationSound{
       this.step(!guided&&!sea&&g.land.snow(...g.gait.contact)>.4,sea,step%2?.18:-.18,false,audible*(guided?.57:sea?.64:1))
     }
     this.lastStep=step
-    const paw=Math.floor(dog.stride*2)
+    // One sound for each paw that lands: four beats at a walk, two at a
+    // trot, and the roll of a gallop.
+    const paw=dog.landings??Math.floor(dog.stride*2)
     if(presence>.002&&dog.pace>.14&&pose.lift<.022&&this.lastPaw!==paw){
       const snow=!sea&&g.land.snow(...dog.pos)>.4
       this.step(snow,sea,pan,true,.68*presence)
