@@ -37,7 +37,15 @@ const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const touch=matchMedia('(pointer:coarse)').matches
 const standalone=window===top&&window.isSecureContext
-const lite=params.has('lite')||touch||window!==top
+// Through a Rift door she gets the full version too, unless the computer or
+// its connection would struggle. Browsers guess a connection’s speed badly,
+// so only their plain “this is slow” counts.
+function modest(){
+  const net=navigator.connection
+  return navigator.deviceMemory<8||navigator.hardwareConcurrency<=4||
+    !!net&&(net.saveData||['slow-2g','2g','3g'].includes(net.effectiveType))
+}
+const lite=params.has('lite')||touch||window!==top&&modest()
 const freeWalk=false
 const mountain=params.has('mountain')
 const canvas=$('world')
@@ -202,16 +210,17 @@ async function start(){
   g.wind=new MeadowWind(freeWalk?params:null)
   const hands=new Hands(handConfig,e=>{if(!paused&&!modal&&g.playing)g.gesture(e)})
   const camera=new HandSource(hands,lite,report)
-  const voice=new Voice(voiceConfig)
+  const voice=new Voice(voiceConfig),silent=state=>['off','unavailable','blocked'].includes(state)
   $('mic').onclick=()=>{voice.stop();toast('Microphone off')}
   voice.addEventListener('state',({detail:status})=>{
     if(link.embedded&&g.section==='S04'&&status==='starting')g.idle=0
     const mic=$('mic')
-    mic.hidden=link.embedded||['off','unavailable'].includes(status)
+    mic.hidden=link.embedded||silent(status)
     mic.classList.toggle('loading',status!=='listening')
     mic.textContent=status==='listening'?'Listening':status==='loading'?'Preparing voice…':'Connecting…'
     mic.title='Stop microphone'
     if(status==='unavailable')toast('Listening unavailable. Use the buttons or keys.',5)
+    if(status==='blocked')toast('The hub’s microphone is off. Type /mic in the hub, then come back. Buttons and keys still work.',8)
     if(status==='listening'){
       if(['S05','S06'].includes(g.section))hint('Say “can’t reach” to call her closer or “leave it” to let go',5)
       else if(g.section==='S04')hint('Say “Do you?” to see Kewpie tilt her head',5)
@@ -274,6 +283,7 @@ async function start(){
   function manual(){
     camera.stop();report('manual')
   }
+  let askAtTree=false
   const startTree=document.createElement('button')
   startTree.id='startTree'
   startTree.textContent='Meet Kewpie at the tree'
@@ -283,6 +293,9 @@ async function start(){
     if(g.ready||!land.festive)return
     sound.start();manual();resetControls()
     g.review('S11')
+    // Going straight to her skips the greeting, and with it her question.
+    askAtTree=link.embedded&&!worldHello
+    if(link.embedded&&worldHello)welcome()
   }
   function askCamera(){
     if(!g.ready&&link.embedded&&!worldHello&&land.festive&&!freeWalk){
@@ -299,6 +312,7 @@ async function start(){
   onWorld=()=>{
     if(!g.ready&&modal&&g.playing&&handState==='manual')askCamera()
     $('showCommand').hidden=freeWalk
+    if(askAtTree){askAtTree=false;welcome()}
   }
   let album=null
   const held=()=>modal||paused||draft?.writing||!g.playing||document.hidden||!!album?.active
@@ -376,7 +390,7 @@ async function start(){
     $('recipientLabel').hidden=!!g.creative||g.section==='S14'
     $('choice-camera').hidden=link.embedded&&!worldHello
     $('choice-mic').hidden=freeWalk||(!standalone&&!worldHello)||g.section<'S04'||g.beach
-    $('choice-mic').textContent=['off','unavailable'].includes(voice.state)?(standalone?'Use microphone':'Ask Dreamspace to listen'):'Stop listening'
+    $('choice-mic').textContent=silent(voice.state)?(standalone?'Use microphone':'Ask Dreamspace to listen'):'Stop listening'
     $('choice-camera').textContent=$('camera').hidden?'Use camera':'Stop camera'
     $('recenter').hidden=$('camera').hidden
     $('motion').textContent=g.quiet?'Restore motion':'Reduce motion'
@@ -396,7 +410,7 @@ async function start(){
     $('resume').before(leave)
   }
   $('resume').onclick=resume;$('settings').onclick=settings
-  $('choice-mic').onclick=()=>{resume();if(['off','unavailable'].includes(voice.state))welcome();else voice.stop()}
+  $('choice-mic').onclick=()=>{resume();if(silent(voice.state))welcome();else voice.stop()}
   $('camera').onclick=manual
   $('sound').onclick=()=>{
     sound.start();sound.mute(!sound.muted);$('sound').classList.toggle('muted',sound.muted)
@@ -525,7 +539,8 @@ async function start(){
     // extra edge detail inside the original 785k pixel limit.
     const passHD=!!(land.lastLight||land.firstHill)&&!lite
     const density=lite?(params.has('lite')?1:1.33):passHD?2:1.68
-    const pixels=lite?785000:passHD?4220000:2120000
+    // Behind the door the hub is drawing as well, and most of this is hidden.
+    const pixels=lite||preview?785000:passHD?4220000:2120000
     renderer.setPixelRatio(Math.min(devicePixelRatio,density,Math.sqrt(pixels/(w*h))))
     renderer.setSize(w,h,false)
   }
@@ -536,7 +551,9 @@ async function start(){
     view=v
     doorway.state(v)
     const was=g.playing
+    const outside=preview
     preview=link.embedded&&v?.mode!=='play'
+    if(outside!==preview)size()
     g.playing=!preview
     $('overlay').hidden=!g.playing
     if(was&&preview){

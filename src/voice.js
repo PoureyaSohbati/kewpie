@@ -111,6 +111,7 @@ export class Voice extends EventTarget{
             }else if(m.listening===false){
               this.finish=null;this.stop()
               if(m.reason==='unavailable')this.change('unavailable')
+              if(m.reason==='off')this.change('blocked')
             }
           }else if(m.op==='text'&&this.state==='listening'){
             const msg=turns.read(m,performance.now(),this.showCommand?text=>this.emit('heard',text):null)
