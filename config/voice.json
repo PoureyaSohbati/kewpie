@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "preferredLocale": "en-US",
+  "transport": "hub-speech-v1",
+  "allowRemoteRecognition": false,
+  "listenInBackground": false,
+  "retainAudio": false,
+  "emitInterimResults": true,
+  "vad": {
+    "floorSampleMs": 420,
+    "minAboveFloorDb": 9,
+    "preRollMs": 160,
+    "minSpeechMs": 150,
+    "endSilenceMs": 290,
+    "maxUtteranceMs": 2900
+  },
+  "accept": {
+    "minConfidence": 0.78,
+    "minLeadOverNext": 0.14,
+    "repeatGuardMs": 550,
+    "utteranceGapMs": 2700,
+    "unknownCooldownMs": 2300
+  },
+  "locales": {
+    "en-US": {
+      "model": "vosk-model-small-en-us-0.15",
+      "unknownToken": "[unk]",
+      "textAliases": {
+        "cantReach": ["cant reach", "cant reach it", "I cant reach", "I cant reach it", "Kewpie cant reach", "Kewpie I cant reach", "Kewpie I cant reach it"]
+      },
+      "phrases": {
+        "jump": ["jump", "jump up", "Kewpie, jump"],
+        "sit": ["sit", "sit down", "Kewpie, sit"],
+        "down": ["down", "lie down", "lay down", "Kewpie, down"],
+        "stay": ["stay", "stay there", "Kewpie, stay"],
+        "come": ["come", "come here", "Kewpie, come", "come on over"],
+        "tilt": ["do you", "Kewpie, do you"],
+        "leaveIt": ["leave it", "drop it", "Kewpie, leave it", "Kewpie, drop it", "let go"],
+        "cantReach": ["can't reach", "can't reach it", "I can't reach", "I can't reach it", "Kewpie, can't reach", "Kewpie, I can't reach", "Kewpie, I can't reach it", "cannot reach", "I cannot reach", "can not reach", "I can not reach", "bring it closer"],
+        "stopPlaying": ["stop playing", "Kewpie, stop playing"],
+        "letsGo": ["let's go", "let us go", "Kewpie, let's go"]
+      }
+    }
+  }
+}

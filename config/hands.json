@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "sources": ["hub-hands-v1", "local-motion", "manual"],
+  "maxHands": 2,
+  "retainFrames": false,
+  "calibration": {
+    "neutralOpenMs": 550,
+    "mirrorOnce": true,
+    "reachMetres": [0.22, 0.72],
+    "palmWidthMetres": 0.083,
+    "recenter": true
+  },
+  "filter": {
+    "minEnterConfidence": 0.72,
+    "minKeepConfidence": 0.56,
+    "missingGraceMs": 105,
+    "easeHomeMs": 320,
+    "heldObjectGraceMs": 1100,
+    "historyMs": 160,
+    "returnBlendMs": 180,
+    "lowSpeedSmoothingMs": 58,
+    "fastSmoothingMs": 19
+  },
+  "gestures": [
+    {"id":"brush","hands":1,"emit":"continuous","all":[["openness",">=",0.44],["speed",">=",0.24]]},
+    {"id":"stroke","hands":1,"emit":"continuous","all":[["openness",">=",0.49],["speed","<",5.4]]},
+    {"id":"pinch","hands":1,"emit":"start","holdMs":80,"all":[["pinchGap","<=",0.31]],"reset":[["pinchGap",">",0.47]]},
+    {"id":"grip","hands":1,"emit":"start","holdMs":90,"all":[["curl",">=",0.57]],"reset":[["curl","<",0.42]]},
+    {"id":"open","hands":1,"emit":"start","holdMs":50,"all":[["openness",">=",0.71],["pinchGap",">=",0.49]],"reset":[["openness","<",0.55]]},
+    {"id":"toss","hands":1,"emit":"start","withinMs":160,"cooldownMs":420,"all":[["peakSpeed",">=",4.1],["sweep",">=",0.66],["releaseEdge","==",true]]},
+    {"id":"cup","hands":1,"emit":"continuous","all":[["palmUp",">=",0.37],["curl",">=",0.18],["curl","<=",0.78]]},
+    {"id":"scoop","hands":1,"emit":"start","withinMs":470,"all":[["palmUp",">=",0.33],["enteredLowZone","==",true],["upTravel",">=",0.62]]},
+    {"id":"pack","hands":2,"emit":"start","holdMs":220,"all":[["facing",">=",0.47],["palmSeparation","<=",1.67],["closingTravel",">=",0.43]],"reset":[["palmSeparation",">",2.27]]},
+    {"id":"squeeze","hands":1,"emit":"start","holdMs":310,"all":[["curl",">=",0.57],["palmUp",">=",0.19]]},
+    {"id":"press","hands":1,"emit":"start","withinMs":360,"all":[["indexExtended","==",true],["inwardTravel",">=",0.16]],"reset":[["inwardTravel","<",0.07]]}
+  ]
+}

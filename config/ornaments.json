@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "tree": {
+    "heightM": 26,
+    "baseM": [
+      -48,
+      8,
+      -56
+    ],
+    "socketLayout": "tier-v1",
+    "rings": 12,
+    "socketsPerRing": 16,
+    "lowestM": 2.95,
+    "highestM": 23.85,
+    "seed": 1225
+  },
+  "maxRadiusM": 0.29,
+  "items": []
+}

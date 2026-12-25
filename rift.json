@@ -1,0 +1,39 @@
+{
+  "rift": "0.1",
+  "id": "kewpie",
+  "title": "Where she leads",
+  "version": "0.4.0",
+  "build": 50,
+  "entry": "index.html",
+  "access": {
+    "visibility": "public"
+  },
+  "duration": "6m",
+  "perspective": "first-person",
+  "spatial": 1,
+  "permissions": [
+    "camera"
+  ],
+  "speech": {
+    "lang": "en-US"
+  },
+  "tracking": [
+    "hands"
+  ],
+  "devices": [
+    "desktop",
+    "phone"
+  ],
+  "controls": [
+    "keyboard",
+    "touch"
+  ],
+  "players": {
+    "min": 1,
+    "max": 1,
+    "shared": false
+  },
+  "warnings": [
+    "Fireworks and brief flashes"
+  ]
+}

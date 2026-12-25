@@ -1,0 +1,28 @@
+{
+  "driftSeconds": 11.5,
+  "throws": 2,
+  "playSeconds": 36,
+  "walkMps": 1.36,
+  "crouchMps": 0.72,
+  "crouchHeight": 0.82,
+  "crouchSeconds": 0.42,
+  "runMps": 3.75,
+  "holdSeconds": 3,
+  "eyeHeight": 1.62,
+  "defaultRecipient": "Michelle",
+  "giftNote": ["To {name},", "Happy Holidays!!", "Thank you furr", "everything"],
+  "noteBarks": [
+    {"at": 0.08, "pitch": 1.04, "volume": 0.31},
+    {"at": 0.54, "pitch": 1.11, "volume": 0.28},
+    {"at": 1.13, "pitch": 0.96, "volume": 0.34}
+  ],
+  "giftAt": [4.82,2.16],
+  "message": ["I","RUFF","Youuuuuu!!"],
+  "wordSeconds": [3.4,4.5,5.55],
+  "barkWord": 1,
+  "closingBarks": [
+    {"beforeEnd": 1.10, "pitch": 1.07, "volume": 0.34},
+    {"beforeEnd": 0.53, "pitch": 0.96, "volume": 0.32}
+  ],
+  "displaySeconds": 19
+}
