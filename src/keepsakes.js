@@ -10,7 +10,7 @@ export const boughs=[
   ["watermelon",[0.26265,1.305,0.42033],15,-4,1.13,[0.20727,1.51032,0.3629],[0.2013,1.51238,0.3601]],
   ["ring",[0.13168,0.97,0.52815],11,4,1.16,[0.11187,1.12196,0.47629],[0.10838,1.12559,0.47522]],
   ["tinsel",[0.42076,0.602,0.50144],28,-6,1.02,[0.37588,0.79866,0.46264],[0.37308,0.79927,0.46741]],
-  ["co-pilot",[0.04794,0.558,0.54791],2,-2,1.07,[0.09842,0.68782,0.51035],[0.11229,0.68735,0.50619]],
+  ["co-pilot",[0.30522,0.834,0.50797],14,-4,1.037,[0.17911,0.98557,0.41834],[0.16726,0.98603,0.42414]],
   ["pillow",[-0.4097,0.594,0.43935],-20,-5,1.05,[-0.38434,0.71562,0.39375],[-0.38434,0.71562,0.39375]],
   ["sprawl",[0.55979,0.504,0.19275],72,1,1.25,[0.48223,0.62468,0.21777],[0.47626,0.61922,0.22859]],
   ["wave",[-0.48489,1.021,-0.12993],-101,-3,1.11,[-0.39988,1.20142,-0.13013],[-0.3964,1.18747,-0.13052]],
@@ -22,9 +22,17 @@ export const boughs=[
   ["boop",[-0.10591,0.905,-0.45874],-170,1,1.1,[-0.14611,1.09272,-0.38251],[-0.15235,1.08818,-0.38118]]
 ]
 
+// Four separate dies with emerald studs. The last two coordinates on
+// each line sit on actual needles of the full and reduced bow fir.
+export const kiraBoughs=[
+  ["kira-patio",[0.04794,0.558,0.54791],2,-2,1.135,[0.09842,0.68782,0.51035],[0.11229,0.68735,0.50619]],
+  ["kira-brush",[-0.15811,0.58,-0.51715],-170,-4,1.13,[-0.21915,0.69858,-0.46939],[-0.22097,0.69315,-0.47202]],
+  ["kira-bath",[-0.45315,0.848,0.21131],-43,-2,1.11,[-0.34329,0.96894,0.24673],[-0.34329,0.96894,0.24673]],
+  ["kira-daisies",[-0.18782,0.774,0.51604],-9,4,1.17,[-0.22677,0.9469,0.41571],[-0.22967,0.95655,0.40516]]
+]
 const cache=new Map()
-async function unpack(lite){
-  const name='keepsakes'+(lite?'-lite':'')+'.glb'
+async function unpack(lite,kira){
+  const name=(kira?'kira-charms':'keepsakes')+(lite?'-lite':'')+'.glb'
   const response=await fetch(new URL('../art/'+name,import.meta.url),{redirect:'error'})
   if(!response.ok)throw Error('Missing '+name)
   const mgr=new T.LoadingManager()
@@ -42,12 +50,13 @@ async function unpack(lite){
     if(parts.length!==2||!parts[0].material.map)throw Error('Missing inlay')
     result.set(id,{id,parts,loopAt,title,number})
   }
-  if(result.size!==15)throw Error('Incomplete collection')
+  if(result.size!==(kira?kiraBoughs:boughs).length)throw Error('Incomplete collection')
   return result
 }
-export function collection(lite=false){
-  if(!cache.has(lite))cache.set(lite,unpack(lite))
-  return cache.get(lite)
+export function collection(lite=false,kira=false){
+  const key=(lite?1:0)+(kira?2:0)
+  if(!cache.has(key))cache.set(key,unpack(lite,kira).catch(e=>{cache.delete(key);throw e}))
+  return cache.get(key)
 }
 
 function enamel(mat,lite){
@@ -105,9 +114,10 @@ function loop(start,end,width,lite){
 }
 
 export async function stringPhotos(lite,plan=boughs){
-  const set=await collection(lite)
+  const kira=plan===kiraBoughs,who=kira?'Kira':'Kewpie'
+  const set=await collection(lite,kira)
   const group=new T.Group(),bins=[[],[]],marks=[]
-  group.name='Kewpie • photographs'
+  group.name=who+' • photographs'
   let face=0
   for(const [id,p,yaw,roll,scale,branch,reduced=branch,pitch=-4] of plan){
     const {loopAt,parts,title,number}=set.get(id)
@@ -127,10 +137,11 @@ export async function stringPhotos(lite,plan=boughs){
   const {parts}=set.values().next().value
   for(const [i,geos] of bins.entries()){
     const mat=i?parts[i].material.clone():enamel(parts[i].material,lite)
+    if(!i&&kira)mat.emissive.setRGB(.94,.91,.89)
     const geo=mergeGeometries(geos,false)
     if(!geo)throw Error('Invalid charm geometry')
     const mesh=new T.Mesh(geo,mat)
-    mesh.name=i?'Rolled gold, clasps and cord':'Kewpie • photo inlays'
+    mesh.name=i?'Rolled gold, clasps and cord':who+' • photo inlays'
     mesh.castShadow=false;mesh.receiveShadow=true
     group.add(mesh)
     for(const g of geos)g.dispose()
@@ -139,7 +150,10 @@ export async function stringPhotos(lite,plan=boughs){
 }
 
 export async function trimVelvet(scene,lite){
-  try{scene.add(await stringPhotos(lite))}
-  catch(error){console.warn('Could not hang Kewpie’s photographs.',error)}
+  const sets=await Promise.allSettled([stringPhotos(lite),stringPhotos(lite,kiraBoughs)])
+  for(const s of sets){
+    if(s.status==='fulfilled')scene.add(s.value)
+    else console.warn('Could not hang a set of photographs.',s.reason)
+  }
   return scene
 }

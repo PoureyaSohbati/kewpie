@@ -114,7 +114,7 @@ export class Kewpie {
     this.bounds=new T.Box3()
     this.lite=lite
   }
-  update(dog,g,cam){
+  update(dog,g,cam,contact=values){
     const root=this.group
     root.visible=dog.visible&&!g.skyOnly
     if(!root.visible)return
@@ -135,12 +135,12 @@ export class Kewpie {
     }else if(floor)fitPads(s,root.matrixWorld,floor)
     const hip=world(s.hip),chest=world(s.chest)
     const span=(v,p)=>v.set(p.x,p.z,p.y-g.height(p.x,p.z))
-    span(values.haunch.value,hip);span(values.withers.value,chest)
+    span(contact.haunch.value,hip);span(contact.withers.value,chest)
     this.head.copy(world(s.head));this.mouth.copy(world(s.mouth));this.feet=s.legs.map(l=>world(l[3]))
     for(let i=0;i<4;i++){
       const paw=this.feet[i]
       const air=paw.y-contactHeight(g,paw.x,paw.z)-.033
-      values.paws.value[i].set(paw.x,paw.z,1-smooth(.002,.085,air))
+      contact.paws.value[i].set(paw.x,paw.z,1-smooth(.002,.085,air))
     }
     // Always update the sockets. Skip the groom and shadow map when the
     // whole dog, her bobbed tail and the cast shadow are out of frame.
@@ -160,7 +160,7 @@ export class Kewpie {
     }
 
     const dist=distance(g.pos,dog.pos)
-    if(this.studio)return this.studio.detail(dist,d,dog,g.time)
+    if(this.studio)return this.studio.detail(dist,d,dog,g.time,g)
     const gape=.041+.51*(d.jaw+d.pant)
     this.follow.pose(d,s,g.time,!g.quiet&&g.section>='S03'&&g.section<='S06')
     this.coat.pose(s,d,g.time,dist,gape,this.follow)

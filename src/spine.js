@@ -50,8 +50,11 @@ export function flexible(meshes){
             free[0]=bone;free[1]+=part*total
           }
         }
+        // A split may put the smaller share back into a later slot under
+        // the old joint's name. Split the original influences exactly once.
+        const source=slot.map(([bone,amount])=>[bone,amount])
         for(let k=0;k<4;k++){
-          const [bone,amount]=slot[k]
+          const [bone,amount]=source[k]
           if(!amount)continue
           if(bone===0){
             const front=smooth(ribs-soft,ribs+soft,v.z),back=1-smooth(loin-soft,loin+soft,v.z)

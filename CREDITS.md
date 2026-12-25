@@ -1,6 +1,6 @@
 # Credits
 
-Kewpie’s cutout ornaments come from fifteen photos supplied for this game. The interactive toys, the costume, the holiday decorations, and the movements were made for this walk. Selected models and landscape textures use generated artwork, including 3D studies made with Higgsfield. The spatial view and thumbsticks are from Dreamspace.
+The nineteen photo ornaments use fifteen portraits of Kewpie and four of Kira supplied for this game. Kira’s coat, feathered ears, amber eyes and markings were made from her references. Both dogs use the same Motion Studio rig with separate poses and animation clocks. The interactive toys, the costume, the holiday decorations, and the movements were made for this walk. Selected models and landscape textures use generated artwork, including 3D studies made with Higgsfield. The spatial view and thumbsticks are from Dreamspace.
 
 ## Software
 

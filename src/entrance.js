@@ -91,6 +91,7 @@ export function entrance(camera,apply){
       const wide=Math.min(110,Math.max(81,360/Math.PI*Math.atan(.587/aspect)))
       camera.fov=mix(camera.fov,wide,around)
     }
+    let pairJump=0
     if(g.playtime){
       const p=g.playtime
       const choosing=p.stage==='choose'
@@ -98,6 +99,18 @@ export function entrance(camera,apply){
       const play=Math.min(100,Math.max(p.kind==='duck'?65:59,360/Math.PI*Math.atan(.481/aspect)))
       const k=choosing?smooth(.03,.85,p.age):p.stage==='take'?1-smooth(.21,1.08,p.t):0
       camera.fov=mix(choosing?camera.fov:play,boxes,k)
+      if(p.pairView){
+        const peek=1-smooth(2.18,3.55,g.reunion?.age??9)
+        const both=Math.min(110,Math.max(50+4*peek,360/Math.PI*Math.atan((.599+.185*peek)/aspect)))
+        // Include both dogs through a whole jump. A tall screen already
+        // sees enough sky, and reduced motion holds a single wide shot.
+        let arc=g.quiet?.9:0
+        if(!g.quiet&&g.reunion)for(const d of g.reunion.dogs){
+          if(d.id==='jump')arc=Math.max(arc,ramp(0,.425,.86,1.56,d.age))
+        }
+        pairJump=arc*smooth(73,51,both)*p.pairView
+        camera.fov=mix(camera.fov,both,p.pairView)+9*pairJump
+      }
     }
     camera.aspect=aspect;camera.near=.024;camera.far=410
     camera.updateProjectionMatrix()
@@ -123,6 +136,11 @@ export function entrance(camera,apply){
       camera.position.y+=lift
     }
     camera.position.y-=.15*close
+    if(pairJump){
+      camera.position.x-=.23*pairJump*Math.sin(g.yaw)
+      camera.position.z+=.23*pairJump*Math.cos(g.yaw)
+      camera.position.y+=.065*pairJump
+    }
     if(open){
       const clearance=Math.max(1.54,Math.min(2.27,.706/(aspect*.78)))
       const back=open*Math.max(0,clearance-distance(g.pos,g.dog.pos))
@@ -137,7 +155,7 @@ export function entrance(camera,apply){
       camera.position.y-=.078*reach
       framing-=.237*reach*smooth(.93,.43,aspect)
     }
-    camera.rotation.set(g.pitch+.094*close+(stride?.nod||0),-g.yaw+framing,stride?.roll||0,'YXZ')
+    camera.rotation.set(g.pitch+.137*pairJump+.094*close+(stride?.nod||0),-g.yaw+framing,stride?.roll||0,'YXZ')
     camera.updateMatrixWorld()
     if(entry){
       const k=g.quiet?1:smooth(0,.68,age)

@@ -12,6 +12,7 @@ import {abandon,disarm,gazeStep,join,liftEyes,lookLabel} from './gaze.js'
 import {ashore,shoreStep,shoreAction,shoreReview,shoreGesture,shoreLabel} from './shore.js'
 import {giftHand} from './parcel.js'
 import {Companion} from './companion.js'
+import {Reunion} from './reunion.js'
 import {dedication} from './dedication.js'
 // Named sections double as deterministic review entry points. No persistent save.
 export class Story {
@@ -28,6 +29,7 @@ export class Story {
     this.crouched=false;this.stance=0
     this.timer=0;this.reach=3;this.throws=0;this.catches=0;this.hand=1
     this.dog=new Companion(land,behaviours)
+    if(land.festive)this.reunion=new Reunion(this,behaviours)
     this.dog.end(.05,this)
   }
   address(name){
@@ -206,9 +208,13 @@ export class Story {
     this.time+=dt;this.stroke+=dt
     if(!this.ready)return
     this.elapsed+=dt
-    if(!this.creative)this.dog.begin(dt)
+    if(!this.creative){
+      this.dog.begin(dt)
+      this.reunion?.begin(dt,this)
+    }
     if(this.playtime){
       this.playtime.step(dt)
+      this.reunion?.end(dt,this)
       this.dog.end(dt,this)
       this.paws(dt)
       return
@@ -263,6 +269,7 @@ export class Story {
       if(this.snow)snowStep(this,dt)
       gazeStep(this,dt,elapsed)
     }
+    this.reunion?.end(dt,this)
     this.dog.end(dt,this)
     this.paws(dt)
   }

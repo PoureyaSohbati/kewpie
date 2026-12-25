@@ -13,8 +13,8 @@ import {Mover} from './motion.js'
 // in the air never calls for the crouch used for a pickup on the ground.
 export function studioPose(dog,g){
   const d={...dog.pose}
-  const ball=g.playtime?.kind==='ball'?g.playtime:null
-  const groundBite=g.fetch==='turn'&&g.item?.fromFloor||ball?.stage==='turn'&&!ball.air
+  const ball=g.dog===dog&&g.playtime?.kind==='ball'?g.playtime:null
+  const groundBite=g.dog===dog&&g.fetch==='turn'&&g.item?.fromFloor||ball?.stage==='turn'&&!ball.air
   const ring=dog.id==='getRing' ? dog.age : groundBite ? .43+g.time-(ball?.caught??g.item.caughtAt) : 0
   if(groundBite){
     // Carry replaces the reaching animation on the contact frame. Blend

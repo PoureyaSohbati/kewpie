@@ -11,7 +11,7 @@ varying vec2 coord;
 uniform sampler2D full,small,light,depthTex;
 uniform vec4 portrait;
 uniform vec2 pixel,dir,source;
-uniform float halo,exposure,hdr;
+uniform float halo,exposure,hdr,furFilter;
 `
 function pass(uniforms,main){
   return new T.ShaderMaterial({uniforms,vertexShader,depthTest:false,depthWrite:false,
@@ -31,7 +31,7 @@ export function lens(renderer,lite,firstLook,lastLight){
   const cloud=new T.WebGLRenderTarget(1,1,opts)
   const veil=new T.WebGLRenderTarget(1,1,opts)
   const show=new Presentation(renderer)
-  const u={...daylight,viewRay:{value:new T.Matrix4()},observer:{value:new T.Vector3()},keyDir:{value:sun},depthTex:{value:frame.depthTexture||null},portrait:{value:new T.Vector4()},full:{value:frame.texture},small:{value:blur.texture},light:{value:veil.texture},
+  const u={...daylight,furFilter:{value:0},viewRay:{value:new T.Matrix4()},observer:{value:new T.Vector3()},keyDir:{value:sun},depthTex:{value:frame.depthTexture||null},portrait:{value:new T.Vector4()},full:{value:frame.texture},small:{value:blur.texture},light:{value:veil.texture},
     source:{value:new T.Vector2()},pixel:{value:new T.Vector2()},dir:{value:new T.Vector2()},
     exposure:{value:1},halo:{value:0},hdr:{value:0}}
   const extract=pass(u,`
@@ -118,10 +118,9 @@ export function lens(renderer,lite,firstLook,lastLight){
     }
     void main(){
       vec3 c=texture2D(full,coord).rgb;
-      ${lite?`
-      // A short luma-guided filter smooths the subpixel tips and fur in
-      // the existing output pass, without MSAA or a second mobile target.
-      if(afternoon>0.){
+      // Smooth subpixel tips against the bright snow at the reunion.
+      float fibre=max(furFilter,${lite?'afternoon':'0.'});
+      if(fibre>0.){
         vec2 tap=.61*pixel;
         vec3 nw=texture2D(full,coord-tap).rgb,se=texture2D(full,coord+tap).rgb;
         vec3 sw=texture2D(full,coord+vec2(-tap.x,tap.y)).rgb;
@@ -129,8 +128,8 @@ export function lens(renderer,lite,firstLook,lastLight){
         vec3 mean=(nw+ne+sw+se)*.25;
         vec3 luma=vec3(.23,.68,.09);
         float contrast=abs(dot(c-mean,luma))/max(.046,dot(mean+c,luma));
-        c=mix(c,mean,afternoon*.61*smoothstep(.067,.56,contrast));
-      }` : ''}
+        c=mix(c,mean,fibre*(.61*smoothstep(.067,.56,contrast)+.23*furFilter));
+      }
       ${lite?'':`
       if(abs(portrait.x)>.001){
         float depth=texture2D(depthTex,coord).r;
@@ -211,6 +210,13 @@ export function lens(renderer,lite,firstLook,lastLight){
     const near=g.section==='S03'||g.section==='S04'||g.section==='S05'||g.section==='S06'
     const k=near&&!lite&&!g.quiet&&g.dog.visible?Math.max(0,Math.min(1,((cam.aspect<1?71:58)-cam.fov)/15)):0
     u.portrait.value.set(k*Math.max(0,Math.min(1,3.75+focus.z)),Math.max(1.2,-focus.z),cam.near,cam.far)
+    const together=g.reunion?.kira.visible&&!g.beach
+    u.furFilter.value=together?1:0
+    if(together&&g.playtime?.pairView&&!lite&&!g.quiet){
+      const age=g.reunion.age
+      u.portrait.value.x=.46*g.playtime.pairView*Math.max(0,Math.min(1,(age-2.87)/.88))
+      u.portrait.value.y=1.56
+    }
     if(cam.userData.photoFocus)u.portrait.value.set(-1.145,cam.userData.photoFocus,cam.near,cam.far)
     draw(extract,blur)
     u.dir.value.set(1/sw,0)

@@ -99,7 +99,7 @@ function bootPage(geo,material){
 // distance would place a trail between the actual feet on turns.
 export class PadMarks {
   constructor(){this.down=[false,false,false,false];this.recent=[]}
-  step(g,feet,stamp){
+  step(g,feet,stamp,dog=g.dog){
     for(const [i,p] of feet.entries()){
       const air=p.y-contactHeight(g,p.x,p.z)-.033
       if(air>.021){this.down[i]=false;continue}
@@ -109,7 +109,7 @@ export class PadMarks {
       // one compacted spot twice or lay a new decal during an idle.
       if(this.recent.some(q=>(q[0]-p.x)**2+(q[1]-p.z)**2<.068**2))continue
       const at=[p.x,p.z]
-      stamp(at,g.dog.yaw-g.dog.pose.spin)
+      stamp(at,dog.yaw-dog.pose.spin)
       this.recent.push(at)
       if(this.recent.length>6)this.recent.shift()
     }
@@ -126,7 +126,7 @@ export class Tracks{
     const soles=bootPrints.map(load=>impression('foot',load))
     this.maps={foot:textures(soles[0]),paw:textures(impression('paw')),snow:textures(...soles)}
     this.boots=new SnowSteps()
-    this.count={foot:0,paw:0};this.pads=new PadMarks()
+    this.count={foot:0,paw:0};this.pads=new PadMarks();this.friendPads=new PadMarks()
   }
   stamp(g,p,yaw,kind){
     const shore=g.beach
@@ -177,7 +177,7 @@ export class Tracks{
       }
     }
   }
-  update(g,feet){
+  update(g,feet,friendFeet){
     if(!g.walking||!g.playing||g.skyOnly)return
     if(this.shore!==g.beach){this.startShore();this.shore=g.beach}
     const step=footIndex(g)
@@ -186,7 +186,9 @@ export class Tracks{
       this.stamp(g,along(contact,a+Math.PI*.5,step%2?.115:-.115),a,'foot')
     }
     this.step=step
-    if(g.dog.visible)this.pads.step(g,feet,(p,a)=>this.stamp(g,p,a,'paw'))
+    const lead=g.reunion?.kewpie||g.dog,friend=g.reunion?.kira
+    if(lead.visible&&feet)this.pads.step(g,feet,(p,a)=>this.stamp(g,p,a,'paw'),lead)
+    if(friend?.visible&&friendFeet)this.friendPads.step(g,friendFeet,(p,a)=>this.stamp(g,p,a,'paw'),friend)
     if(g.beach&&g.waveFront)this.wash(g.waveFront)
   }
 }

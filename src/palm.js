@@ -96,7 +96,8 @@ export class Palms {
       const pose=g.poseHand?.(i,wrist,rot,frame,viewH)??{}
       // The left hand brushes the near ear on the same moving head
       // as the eyes. Coordinates stay in metres, even on a tall phone.
-      const pet=model&&i===0&&g.section==='S04'&&model.group.visible&&model.face.head.visible
+      const pair=g.reunion?.together&&g.playtime?.stage==='choose'
+      const pet=model&&i===(pair?g.reunion.selected:0)&&(g.section==='S04'||pair)&&model.group.visible&&model.face.head.visible
         ?ramp(.021,.43,1.22,1.699,g.stroke):0
       if(pet)rot.slerp(quat(-.646,.174,-.5).multiply(flip),pet)
       const local=(p)=>p.clone().multiplyScalar(compact).applyQuaternion(rot).add(wrist)
@@ -142,7 +143,7 @@ export class Palms {
         // Anchor between the index and middle pads, leaving their lengths
         // and the player's tracked articulation intact.
         const sweep=.5-.5*Math.cos(8.9*(g.stroke-.4))
-        const p=V(-.076-.023*sweep,.082-.049*sweep,.061+.014*sweep)
+        const p=V((i?-1:1)*(-.076-.023*sweep),.082-.049*sweep,.061+.014*sweep)
         const target=model.face.head.localToWorld(p).applyMatrix4(cam.matrixWorldInverse)
         const pads=V().lerpVectors(joints[8],joints[12],.5)
         const move=target.sub(pads).multiplyScalar(pet)

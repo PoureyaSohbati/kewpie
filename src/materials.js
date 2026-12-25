@@ -4,6 +4,13 @@ import {windGLSL} from './wind.js'
 import {sun,daylight,fieldGLSL} from './daylight.js'
 export {sunAzimuth,sun} from './daylight.js'
 export const maps=Object.create(null)
+// Contact data for the observing dog. The original active uniforms also
+// feed moving grass, water, the toy solver and the portrait camera.
+export const secondDog={
+  haunch:{value:new T.Vector3()},withers:{value:new T.Vector3()},
+  paws:{value:Array.from({length:4},()=>new T.Vector3())},
+  amount:{value:0}
+}
 export const values={
   ...daylight,
   viewer:{value:new T.Vector3()}, keyDir:{value:sun}, dusk:{value:0}, sunset:{value:1}, windTime:{value:0},

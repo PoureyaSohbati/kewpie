@@ -1,7 +1,7 @@
 // S01–S11. A single continuous terrain and a short-range shadow
 // receiver. The three pigments are blended by the actual walked route.
 import * as T from '../lib/three.module.min.js'
-import {maps,values,worldLight,sun} from './materials.js'
+import {maps,values,secondDog,worldLight,sun} from './materials.js'
 import {lightSurface,meadowBank} from './daylight.js'
 import {rng,smooth,clamp} from './land.js'
 // S10 · The flat summit lets a short drift feather into the main snow
@@ -66,9 +66,10 @@ export function makeGround(field,land,lite){
   const finish=land.floorShader
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,values,{soil:{value:maps.soil},sod:{value:maps.turf},sodN:{value:maps['turf-n']},wind:{value:maps.surf},ice:{value:maps['snow-n']}})
+    Object.assign(s.uniforms,{friendPaws:secondDog.paws,friendHips:secondDog.haunch,friendChest:secondDog.withers,friend:secondDog.amount})
     s.vertexShader='attribute vec2 layer; varying vec2 layers; varying vec3 ground;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       layers=layer;ground=position;`)
-    s.fragmentShader='varying vec3 ground;varying vec2 layers;uniform sampler2D soil,sod,sodN,ice,wind;uniform vec3 paws[4];uniform highp sampler3D canopy;\n'+worldLight+s.fragmentShader
+    s.fragmentShader='varying vec3 ground;varying vec2 layers;uniform sampler2D soil,sod,sodN,ice,wind;uniform vec3 paws[4],friendPaws[4],friendHips,friendChest;uniform float friend;uniform highp sampler3D canopy;\n'+worldLight+s.fragmentShader
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
       vec2 p=ground.xz;
       vec2 uv=p*.50;
@@ -177,6 +178,20 @@ export function makeGround(field,land,lite){
           shade=max(shade,exp(-244.*dot(offset,offset))*paws[toe].z);
         }
         outgoingLight*=localShade(ground)*(1.-.68*shade);
+      }
+      if(friend>0.&&length(ground.xz-friendHips.xy)<1.18){
+        vec2 axis=friendChest.xy-friendHips.xy;
+        vec2 d=ground.xz-friendHips.xy;
+        float t=clamp(dot(d,axis)/max(.0001,dot(axis,axis)),0.,1.);
+        vec2 v=d-t*axis;
+        float h=smoothstep(.11,.72,mix(friendHips.z,friendChest.z,t));
+        float body=mix(.92,.33,h)*exp(-mix(32.,9.,h)*dot(v,v));
+        float pads=0.;
+        for(int toe=0;toe<4;toe++){
+          vec2 offset=ground.xz-friendPaws[toe].xy;
+          pads=max(pads,exp(-244.*dot(offset,offset))*friendPaws[toe].z);
+        }
+        outgoingLight*=(1.-friend*body)*(1.-.68*friend*pads);
       }
       #include <opaque_fragment>`)
     finish?.prepare(s)
