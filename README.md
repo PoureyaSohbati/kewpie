@@ -36,7 +36,7 @@ In a registered world, your profile name determines which present opens. Guests 
 
 ## At the ocean
 
-Face the water and choose **Press button**. Sparks form Kewpie in her red hat, then Kira in the garden. Each portrait stays in the sky for five seconds before the final message, **I Ruff you!!** Choose **Play again** to arm the button for one more show. With reduced motion on, the portraits and their curved trails fade in and out.
+Face the water and choose **Press button**. Sparks form Kewpie in her red hat, then Kira in the garden. Each portrait stays in the sky for five seconds before the final message, **We RUFF U!!:** Choose **Play again** to arm the button for one more show. With reduced motion on, the portraits and their curved trails fade in and out.
 
 [Preview the fireworks](https://poureyasohbati.github.io/kewpie/?section=S14) in a standalone browser. The Rift still opens in the meadow.
 

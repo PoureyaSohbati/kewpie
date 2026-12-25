@@ -4,8 +4,8 @@
   "title": "Where she leads",
   "tagline": "A winter walk",
   "description": "Step into the meadow on a winter evening.",
-  "version": "0.4.5",
-  "build": 58,
+  "version": "0.4.6",
+  "build": 59,
   "entry": "index.html",
   "access": {
     "visibility": "public"

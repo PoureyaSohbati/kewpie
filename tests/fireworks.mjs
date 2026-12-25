@@ -48,7 +48,7 @@ test('the first two shells each hold a full portrait for five seconds before the
   assert.ok(shellTime(formation-.001)<formation)
   assert.ok(portraits[0].at+portraitEnd<=portraits[1].at)
   assert.ok(portraits[1].at+portraitEnd<story.wordSeconds[0])
-  assert.deepEqual(story.message,['I','Ruff','you!!'])
+  assert.deepEqual(story.message,['We','RUFF','U!!:'])
   assert.ok(story.displaySeconds-story.wordSeconds.at(-1)>4)
   for(const narrow of [true,false]){
     const {points,width}=lettering(story.message,narrow)
@@ -102,7 +102,7 @@ for(const fps of [16,30,60,120])for(const quiet of [false,true]){
         assert.deepEqual(g.shore.words,[])
       }
       until(()=>g.shore.stage==='rest')
-      assert.deepEqual(notes,[...portraits.map(p=>p.caption),'I','I Ruff','I Ruff you!!'])
+      assert.deepEqual(notes,[...portraits.map(p=>p.caption),'We','We RUFF','We RUFF U!!:'])
       assert.equal(barks.length,3)
       assert.equal(booms.length,shells.length+2)
       assert.equal(launches.length,quiet?0:booms.length)
@@ -123,7 +123,7 @@ test('skipping to the message does not queue skipped portrait sounds or captions
   assert.equal(notes.at(-1),story.message.join(' '))
   assert.equal(booms.length,0)
   until(()=>g.shore.stage==='rest')
-  assert.deepEqual(notes,['I','I Ruff','I Ruff you!!'])
+  assert.deepEqual(notes,['We','We RUFF','We RUFF U!!:'])
   assert.equal(barks.length,3)
 })
 
