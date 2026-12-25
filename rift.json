@@ -2,8 +2,10 @@
   "rift": "0.1",
   "id": "kewpie",
   "title": "Where she leads",
-  "version": "0.4.2",
-  "build": 55,
+  "tagline": "A winter walk",
+  "description": "Step into the meadow on a winter evening.",
+  "version": "0.4.3",
+  "build": 56,
   "entry": "index.html",
   "access": {
     "visibility": "public"
