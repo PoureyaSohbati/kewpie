@@ -216,36 +216,24 @@ body:has(#toyPlay:not([hidden])) #action{background:var(--warm);color:var(--ink)
  #toyPlay[data-mode="choose"] #toyNote{top:calc(var(--t) + 6px);font-size:22px;width:44%}
 }
 
-/* The reunion keeps the two muzzles clear, including on a narrow phone. */
-#togetherAgain{position:absolute;left:var(--l);top:calc(var(--t) + 54px);padding-inline:14px;font-size:14px;background:var(--glass);border:1px solid var(--thin)}
-body:has(#devices button:not([hidden])) #togetherAgain{top:calc(var(--t) + 106px)}
-#dogCircle,#playmate,#dogActions{display:flex;align-items:center;gap:2px}
-#dogCircle{gap:9px}
-#playmate{padding:2px;border:1px solid #fff8e831;border-radius:26px;background:#080b155e}
-#toyChoices #dogCircle button{background:transparent;color:var(--cream);border-radius:26px;padding:9px 13px;min-height:42px;font-size:14px;gap:5px}
-#toyChoices #dogCircle button[aria-pressed=true]{color:#271f1a;background:var(--cream)}
-#toyChoices #dogCircle button:hover,#toyChoices #dogCircle button:focus-visible{background:#ffcd8630;color:var(--warm)}
-#toyChoices #dogCircle button[aria-pressed=true]:hover{background:var(--warm);color:var(--ink)}
-#dogCircle svg{width:17px;height:17px}
-#toyChoices:has(#dogCircle:not([hidden])){gap:10px;max-width:96vw;background:#151724cf;padding:6px}
-#toyChoices:has(#dogCircle:not([hidden])) #unwrap{height:46px}
-@media(max-width:680px){
-  #toyChoices:has(#dogCircle:not([hidden])){display:grid;grid-template-columns:1fr auto;border-radius:27px;gap:3px;padding:6px;width:min(340px,96vw)}
-  #dogCircle{display:contents}
-  #dogActions{grid-row:2;grid-column:1/-1;justify-content:space-evenly}
-  #playmate{grid-column:1;grid-row:1}
-  #playmate button{flex:1}
-  #toyChoices #dogCircle button{padding:7px 9px;min-height:39px}
-  #toyChoices:has(#dogCircle:not([hidden])) #unwrap{grid-column:2;grid-row:1;height:43px;padding:7px 12px}
-  #toyChoices:has(#dogCircle:not([hidden])) #unwrap svg{display:none}
-  #toyChoices:has(#dogCircle:not([hidden])) #giftName{width:100%;grid-row:3;grid-column:1/-1}
+/* Commands at the tree. */
+#backToGifts{position:absolute;left:var(--l);top:calc(var(--t) + 54px);padding-inline:14px;font-size:14px;background:var(--glass);border:1px solid var(--thin)}
+body:has(#devices button:not([hidden])) #backToGifts{top:calc(var(--t) + 106px)}
+#dogActions{display:flex;align-items:center;gap:2px}
+#toyChoices #dogActions button{background:transparent;color:var(--cream);border-radius:26px;padding:9px 13px;min-height:42px;font-size:14px;gap:5px}
+#toyChoices #dogActions button:hover,#toyChoices #dogActions button:focus-visible{background:#ffcd8630;color:var(--warm)}
+#dogActions svg{width:17px;height:17px}
+#toyChoices:has(#dogActions:not([hidden])){gap:10px;max-width:96vw;background:#151724cf;padding:6px}
+#toyChoices:has(#dogActions:not([hidden])) #unwrap{height:46px}
+@media(max-width:520px){
+  #toyChoices:has(#dogActions:not([hidden])){display:grid;grid-template-columns:1fr;border-radius:27px;gap:3px;width:min(312px,96vw)}
+  #dogActions{justify-content:space-evenly}
+  #toyChoices #dogActions button{padding:7px 9px;min-height:39px}
+  #toyChoices:has(#dogActions:not([hidden])) #unwrap{height:43px;padding:7px 12px}
 }
-@media(max-height:490px) and (min-width:520px){
-  #toyChoices:has(#dogCircle:not([hidden])){display:flex;width:auto;gap:4px;padding:3px}
-  #dogCircle{display:flex;gap:1px}
-  #toyChoices #dogCircle button{padding:5px clamp(6px,1.35vw,13px);min-height:35px;font-size:13px}
-  #toyChoices:has(#dogCircle:not([hidden])) #unwrap{height:39px}
-  #toyChoices:has(#dogCircle:not([hidden])) #unwrap svg{display:none}
+@media(max-height:490px) and (min-width:521px){
+  #toyChoices:has(#dogActions:not([hidden])){gap:4px;padding:3px}
+  #toyChoices #dogActions button{padding:5px clamp(6px,1.35vw,13px);min-height:35px;font-size:13px}
+  #toyChoices:has(#dogActions:not([hidden])) #unwrap{height:39px}
 }
-
 #toyChoices #unwrap:disabled{opacity:.56;cursor:default}

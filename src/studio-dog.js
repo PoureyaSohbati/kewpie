@@ -1,5 +1,4 @@
-// Each Motion Studio body owns a skeleton and its own expression, coat
-// and contact uniforms. Both dogs use the same articulation and solver.
+// Motion Studio controls Kewpie’s pose, coat and expressions.
 import * as T from '../lib/three.module.min.js'
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js'
 import {lightSurface} from './daylight.js'
@@ -66,12 +65,11 @@ function surface(mesh,part,touch,blink,pigment,curl,flank,tree){
   }
 }
 
-export function dress(body,lite,kira=false){
+export function dress(body,lite){
   const parts={},touch={value:new T.Vector4(0,0,0,0)},blink={value:0}
   const curl={value:0},tree={value:new T.Vector3()}
   const names={'Coat and bandana':'base','Fine whiskers':'whiskers',
-    'Glacial blue irises':'eyes','Soft edge fibres':'fur',
-    'Kira • winter coat':'base','Amber irises':'eyes'}
+    'Glacial blue irises':'eyes','Soft edge fibres':'fur'}
   body.traverse(mesh=>{
     if(!mesh.isSkinnedMesh)return
     const part=names[mesh.material.name]
@@ -99,13 +97,6 @@ export function dress(body,lite,kira=false){
       tongueTip.position.set(.0005+.0018*d.pace*Math.sin(time*6.3),.001,.026)
       tongueTip.rotation.set(-.026+.097*d.pitch+.012*Math.sin(time*11),-.055,.053+.04*Math.sin(time*3))
       tongueTip.scale.set(.55+.084*open,.34+.34*open,.5+.36*open)
-      if(kira){
-        // A short, off-centre pant, like her garden portrait.
-        tongueTip.position.x+=.0067*open
-        tongueTip.rotation.y+=.15
-        tongueTip.rotation.z-=.072
-        tongueTip.scale.multiplyScalar(.86)
-      }
     }
     curl.value=expression(d,dog)
     canines.visible=distance<4&&curl.value>.028
@@ -117,8 +108,8 @@ export function dress(body,lite,kira=false){
   return {body,pose:rig.pose,mover:rig.mover,prepare:studioPose,detail,face:{head:rig.bones[3],canines,curl},coat:{base,fur,touch}}
 }
 
-export async function loadStudioDog(lite,kira=false){
-  const file=(kira?'kira':'kewpie-studio')+(lite?'-lite':'')+'.glb'
+export async function loadStudioDog(lite){
+  const file='kewpie-studio'+(lite?'-lite':'')+'.glb'
   const response=await fetch(new URL('../art/'+file,import.meta.url))
   if(!response.ok)throw Error('Could not load '+file)
   const manager=new T.LoadingManager()
@@ -127,5 +118,5 @@ export async function loadStudioDog(lite,kira=false){
     throw Error('Dog textures must be embedded')
   })
   const {scene}=await new GLTFLoader(manager).parseAsync(await response.arrayBuffer(),'')
-  return dress(scene,lite,kira)
+  return dress(scene,lite)
 }

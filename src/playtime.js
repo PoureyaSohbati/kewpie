@@ -45,11 +45,11 @@ export class Playtime {
     this.opened=-1;this.openedAt=Infinity;this.noticeUntil=0
     this.rounds=0
     this.phase('choose','come')
-    if(g.reunion?.met){
+    this.dogView=0
+    this.view=along(l.tree,this.front,-4.14)
+    if(this.mine>=0&&g.openGift===this.mine){
+      this.opened=this.mine;this.openedAt=-1
       this.returnView=this.start
-      if(this.mine>=0&&g.reunion.unlocked===this.mine){
-        this.opened=this.mine;this.openedAt=-1
-      }
     }else if(direct){
       g.pos=this.seat.slice();g.poseHeight=.78;g.yaw=this.front;g.pitch=-.526
       d.pos=this.rest.slice();d.yaw=d.targetYaw=bearing(d.pos,g.pos)
@@ -72,21 +72,16 @@ export class Playtime {
     const s=this.stage
     if(s==='choose'){
       if(this.age<this.noticeUntil)return this.notice
-      const r=this.g.reunion
-      if(r?.met&&!r.together&&r.age>.65)return r.age>2.14?'Hello, Kira!':'Someone’s coming…'
-      if(r?.together&&this.unwrapped){
-        if(this.returnView&&this.t>1.06&&!r.inReach(this))return this.g.dog.name+' is coming back…'
-        return ''
-      }
-      if(this.opened>=0)return this.unwrapped?'Take your '+parcels[this.opened].title.toLowerCase():'Unwrapping…'
+      if(this.unwrapped)return this.t>1.1&&!this.inReach?'Kewpie is coming back…':''
+      if(this.opened>=0)return 'Unwrapping…'
       if(this.mine>=0)return 'For '+parcels[this.mine].name
       if(this.g.playerName)return 'No matching name tag'
       return 'Find your present'
     }
     if(s==='ready')return 'Swipe to throw or tap the ball'
-    if(s==='offer')return 'Take the ball from '+this.g.dog.name
+    if(s==='offer')return 'Take the ball from Kewpie'
     if(s==='tug')return this.g.tug?.active?'Pull side to side':'Grab the duck and pull'
-    if(s==='invite')return 'Give '+this.g.dog.name+' the other end'
+    if(s==='invite')return 'Give Kewpie the other end'
     if(s==='scoop')return 'Pick up the poop with the bag'
     if(s==='clean')return 'All clean!'
     return ''
@@ -97,13 +92,20 @@ export class Playtime {
     return this.match
   }
   get unwrapped(){
-    return this.opened>=0&&this.opened===this.mine&&this.age-this.openedAt>=.76&&
-      (!this.g.reunion||this.g.reunion.together)
+    return this.opened>=0&&this.opened===this.mine&&this.age-this.openedAt>=.76
+  }
+  get visiting(){return this.stage==='choose'&&this.unwrapped}
+  get spot(){
+    // Leave the player's own gift beside Kewpie, within tapping distance.
+    return along(along(this.g.land.tree,this.front,-2.46),this.front+Math.PI/2,this.opened===0?.34:-.34)
+  }
+  get inReach(){
+    const d=this.g.dog
+    return this.visiting&&this.dogView>.91&&distance(d.pos,this.spot)<.1&&d.pace<.2
   }
   get canTake(){
-    const {dog,reunion}=this.g
-    return this.unwrapped&&(!reunion||reunion.inReach(this))&&
-      !(dog.id==='jump'&&dog.age<jumpEnd)
+    const d=this.g.dog
+    return this.unwrapped&&(!this.returnView||this.t>.87)&&!(d.id==='jump'&&d.age<jumpEnd)
   }
   lid(i){
     if(i!==this.opened||i!==this.mine)return 0
@@ -121,7 +123,7 @@ export class Playtime {
     if(this.opened!==i){
       this.opened=i
       this.openedAt=Math.max(.83,this.age)
-      this.g.reunion?.open(this,i)
+      this.g.openGift=i
       for(let j=0;j<3;j++)this.cue(1250+710*j,.063,.28,j*.116)
       return true
     }
@@ -129,8 +131,9 @@ export class Playtime {
     const g=this.g
     this.kind=parcels[i].item;this.choice=i
     g.stroke=3
+    this.startView=this.dogView
     this.fromMeet={pos:g.pos.slice(),height:g.eyeHeight,pitch:g.pitch}
-    this.returnView=this.bend=null
+    this.returnView=this.pendingTrick=null
     this.hand=hand===0?0:1
     this.turned=0;this.bag=0;this.waste=null
     this.anchor=null;this.bring=0
@@ -144,8 +147,7 @@ export class Playtime {
     if(!this.kind){this.leave();return}
     clearToy(g)
     this.returnView={pos:g.pos.slice(),yaw:g.yaw,pitch:g.pitch,height:g.eyeHeight}
-    if(g.reunion)g.reunion.returnToTree(this)
-    else g.pos=this.seat.slice()
+    this.dogView=0
     this.kind=null;this.waste=this.anchor=null
     this.bag=this.bring=0
     this.phase('choose','come')
@@ -155,7 +157,6 @@ export class Playtime {
     const g=this.g,s=this.start
     if(g.playtime!==this)return
     clearToy(g)
-    g.reunion?.leave(g)
     g.stroke=3
     g.playtime=null
     g.pos=s.pos;g.pitch=s.pitch;g.yaw=s.yaw
@@ -191,13 +192,16 @@ export class Playtime {
   }
   command(id){
     const g=this.g
-    if(this.stage==='choose'&&g.reunion?.together&&['pet','tilt','sit','down','jump','come'].includes(id)){
-      if(id==='tilt'){
-        // Both hear the question, including Kewpie when Kira is selected.
-        const heard=g.reunion.dogs.map(d=>d.do(id))
-        return heard.some(Boolean)
+    if(this.visiting&&['pet','tilt','sit','listen','down','jump','come'].includes(id)){
+      const d=g.dog
+      if(d.id==='jump'&&d.age<jumpEnd)return false
+      if(!this.inReach){this.pendingTrick=id;return true}
+      if(id==='pet'){
+        g.stroke=0
+        d.glad=.9
+        this.cue(570,.037,.18)
       }
-      return g.reunion.trick(g,id)
+      return d.do(id==='come'?'listen':id)
     }
     if(id==='tilt'&&['choose','ready','tug','invite','clean','offer','scoop'].includes(this.stage))return g.dog.do(id)
     if(id==='leaveIt'){
@@ -211,9 +215,8 @@ export class Playtime {
   }
   gesture({id,values:v,side}){
     const grab=id==='grip'||id==='pinch'
-    if(this.stage==='choose'&&this.g.reunion?.together){
-      if(id==='stroke'&&this.g.stroke>1.65)return this.g.reunion.trick(this.g,'pet',v.x>0?1:0)
-      if(grab&&Math.abs(v.x)>.13)return this.g.reunion.trick(this.g,'pet',v.x>0?1:0)
+    if(this.visiting){
+      if(id==='stroke'&&this.g.stroke>1.65)return this.command('pet')
       if(grab)return this.choose(this.mine,side)
     }
     if(this.stage==='choose'&&grab)return this.choose(v.x<-.23?0:v.x>.23?2:1,side)
@@ -233,16 +236,42 @@ export class Playtime {
     g.pitch=mix(g.pitch,pitch,k)
     g.poseHeight=mix(g.poseHeight,height,k)
   }
+  visit(dt){
+    const g=this.g,d=g.dog
+    const from=this.returnView||{pos:this.seat,yaw:this.front,pitch:-.526,height:.78}
+    const k=g.quiet?1:this.returnView?smooth(0,1.03,this.t):smooth(.71,1.76,this.age-this.openedAt)
+    this.dogView=k
+    g.pos=between(from.pos,this.view,k)
+    g.yaw=from.yaw+wrap(this.front-from.yaw)*k
+    g.pitch=mix(from.pitch,-.259,k)
+    g.poseHeight=mix(from.height,.89,k)
+    if(d.id==='jump'&&d.age<jumpEnd)return
+    const spot=this.spot,away=distance(d.pos,spot)
+    if(away>.055&&d.id!=='come')d.do('come')
+    if(this.go(spot,mix(1.95,5.65,smooth(2.1,4.9,away)),dt,.055)){
+      if(d.id==='come'||d.id==='jump')d.do('listen')
+      d.face(g.pos)
+    }
+    if(this.pendingTrick&&this.inReach){
+      const id=this.pendingTrick
+      this.pendingTrick=null
+      this.command(id)
+    }
+  }
   step(dt){
     const g=this.g,d=g.dog,s=this.stage
     this.t+=dt;this.time=g.time;this.age+=dt
     const t=this.t
     if(this.opened>=0&&this.opened!==this.mine){
       this.opened=-1;this.openedAt=Infinity
-      if(this.kind){this.back();return}
+      g.openGift=null
+      if(this.kind)this.back()
+      this.dogView=0;this.pendingTrick=this.returnView=null
+      this.age=0;this.cut=true
+      return
     }
     if(s==='choose'){
-      if(g.reunion?.frame(this,dt))return
+      if(this.unwrapped){this.visit(dt);return}
       if(this.age<1.36){
         const k=this.cut?1:smooth(0,.93,this.age)
         g.pos=between(this.start.pos,this.seat,k)
@@ -261,14 +290,12 @@ export class Playtime {
       const k=g.quiet?Number(t>.59):smooth(.44,1.36,t)
       const approach=g.quiet?Number(t>.59):smooth(.36,1.28,t)
       g.pos=between(this.fromMeet.pos,this.seat,approach)
-      this.pairView=1-approach
+      this.dogView=this.startView*(1-approach)
       g.yaw=this.front+wrap(this.yaw-this.front)*(g.quiet?Number(t>.59):k)
       g.pitch=mix(this.fromMeet.pitch,this.kind==='duck'?-.48:-.30,k)
       g.poseHeight=mix(this.fromMeet.height,this.kind==='ball'?1.14:.91,k)
       const target=this.kind==='duck'?along(this.seat,this.yaw,1.185):this.home
-      // Let Kewpie clear the left lane before Kira crosses to the toy.
-      if(g.reunion&&d===g.reunion.kira&&t<.39)d.face(target)
-      else if(this.go(target,2.68,dt,.055))d.face(g.pos)
+      if(this.go(target,2.68,dt,.055))d.face(g.pos)
       if(t>1.38){
         if(this.kind==='ball')this.phase('ready','listen')
         if(this.kind==='duck')this.phase('approach','come')

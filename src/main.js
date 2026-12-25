@@ -5,7 +5,7 @@ import {recipientName} from './dedication.js'
 import {landscape} from './landscape.js'
 import {cull} from './visibility.js'
 import {atmosphere} from './sky.js'
-import {loadMaterials,loadMesh,secondDog} from './materials.js'
+import {loadMaterials,loadMesh} from './materials.js'
 import {loadStudioDog} from './studio-dog.js'
 import {lens} from './lens.js'
 import {meadow} from './meadow.js'
@@ -100,18 +100,7 @@ async function start(){
   const exhibit=draft||hill
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.028,410)
   scene.add(cam)
-  const primary=freeWalk?null:new Kewpie(scene,lite,studio),objects=new Objects(scene),taps=new Taps(scene)
-  let model=primary,visitor,loadingVisitor
-  // Don't charge the meadow or Rift thumbnail for a second dog's coat.
-  function loadVisitor(){
-    if(!loadingVisitor)loadingVisitor=loadStudioDog(lite,true).then(body=>{
-      visitor=new Kewpie(scene,lite,body)
-      visitor.group.name='Kira'
-      visitor.group.visible=false
-      return visitor
-    }).catch(error=>{loadingVisitor=null;throw error})
-    return loadingVisitor
-  }
+  const model=freeWalk?null:new Kewpie(scene,lite,studio),objects=new Objects(scene),taps=new Taps(scene)
   const present=lens(renderer,lite,model?.group,land.lastLight)
   const field=new T.Group()
   scene.add(field)
@@ -361,7 +350,7 @@ async function start(){
     let action=''
     const fetchHelp=touch?'Tap Can’t reach to bring the ring closer. Tap Leave it to let go.':
       'Say “can’t reach” or press 8 to bring the ring closer. Say “leave it” or press 6 to let go.'
-    if(g.playtime)action=(g.reunion?.together?'Tap either dog to pet her. Choose a dog before taking your toy.':'Open the box with your name on it.')+' Tap Stop playing or press Esc to return to the walk.'
+    if(g.playtime)action=(g.playtime.visiting?'Tap Kewpie to pet her or take your toy.':'Open the box with your name on it.')+' Tap Stop playing or press Esc to return to the walk.'
     else if(g.walking){
       action=touch?'Tap Crouch to lower your view and Stand to rise.':
         'Walk with WASD. Hold Shift to run and '+(desktop.mac?'Control or ⌘':'Control')+' to crouch. C toggles crouch.'
@@ -563,7 +552,7 @@ async function start(){
   if(atTree)g.review('S11')
   const gifts=!freeWalk&&exhibit?.giftBatch?(await import('./presents.js')).giftsUI({
     scene,batch:exhibit.giftBatch,g,cam,canvas,sound,held,enterName,reset:resetControls,
-    loadVisitor,dogModels:()=>[primary,visitor],
+    model,
     direct:atTree&&params.has('gifts')
   }):null
   applyView=state;state(view)
@@ -593,19 +582,9 @@ async function start(){
     light(cam,g,canvas.height)
     land.snowfall?.(g,canvas.height,dt)
     tree(g,canvas.height)
-    const pair=g.reunion
-    model=visitor&&g.dog===pair?.kira?visitor:primary
-    secondDog.amount.value=0
-    if(visitor&&pair){
-      const watching=model===primary?visitor:primary
-      const friend=model===primary?pair.kira:pair.kewpie
-      watching.coat.touch.value.w=0
-      watching.update(friend,g,cam,secondDog)
-      if(friend.visible&&!g.skyOnly)secondDog.amount.value=1-clamp(friend.pose.lift*2.4)
-    }
     model?.update(g.dog,g,cam)
     taps.draw(g)
-    tracks.update(g,primary?.feet,visitor?.feet)
+    tracks.update(g,model?.feet)
     mist(g)
     const sampled=hands.sample(now,dt)
     if(g.tug?.active&&g.tug.source==='hands'){

@@ -31,8 +31,6 @@ export function movePlayer(g,dt,controls){
   let p=g.beach?[clamp(next[0],-16,16),clamp(next[1],-1.78,9.8)]:g.land.slide(next)
   // Only the story has a companion to avoid.
   if(!g.creative&&distance(p,g.dog.pos)<.64&&g.dog.pace<.24)p=along(g.dog.pos,bearing(g.dog.pos,g.pos),.64)
-  const friend=g.reunion?.kira
-  if(!g.creative&&friend?.visible&&distance(p,friend.pos)<.62&&friend.pace<.24)p=along(friend.pos,bearing(friend.pos,g.pos),.62)
   const metres=distance(p,g.pos)
   g.speed=dt>0?metres/dt:0
   if(g.goal&&g.speed<.025&&dt>0&&Math.hypot(...g.velocity)>.11)g.goal=null

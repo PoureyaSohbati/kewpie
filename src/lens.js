@@ -118,7 +118,7 @@ export function lens(renderer,lite,firstLook,lastLight){
     }
     void main(){
       vec3 c=texture2D(full,coord).rgb;
-      // Smooth subpixel tips against the bright snow at the reunion.
+      // Smooth subpixel tips against the bright snow at the tree.
       float fibre=max(furFilter,${lite?'afternoon':'0.'});
       if(fibre>0.){
         vec2 tap=.61*pixel;
@@ -210,11 +210,10 @@ export function lens(renderer,lite,firstLook,lastLight){
     const near=g.section==='S03'||g.section==='S04'||g.section==='S05'||g.section==='S06'
     const k=near&&!lite&&!g.quiet&&g.dog.visible?Math.max(0,Math.min(1,((cam.aspect<1?71:58)-cam.fov)/15)):0
     u.portrait.value.set(k*Math.max(0,Math.min(1,3.75+focus.z)),Math.max(1.2,-focus.z),cam.near,cam.far)
-    const together=g.reunion?.kira.visible&&!g.beach
-    u.furFilter.value=together?1:0
-    if(together&&g.playtime?.pairView&&!lite&&!g.quiet){
-      const age=g.reunion.age
-      u.portrait.value.x=.46*g.playtime.pairView*Math.max(0,Math.min(1,(age-2.87)/.88))
+    const dogView=g.playtime?.dogView||0
+    u.furFilter.value=g.playtime?1:0
+    if(dogView&&!lite&&!g.quiet){
+      u.portrait.value.x=.46*dogView
       u.portrait.value.y=1.56
     }
     if(cam.userData.photoFocus)u.portrait.value.set(-1.145,cam.userData.photoFocus,cam.near,cam.far)

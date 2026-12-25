@@ -63,9 +63,7 @@ const clips={
 }
 const transient=new Set(['pet','tilt','bark'])
 export class Companion {
-  constructor(land,table,name='Kewpie'){
-    this.name=name
-    this.phaseOffset=name==='Kira'?1.823:0
+  constructor(land,table){
     this.entries=new Map(table.entries.map(b=>[b.id,b]))
     for(const {clip} of this.entries.values())if(!clips[clip])throw Error('Missing animation '+clip)
     this.table=table;this.pos=land.sighting.slice()
@@ -78,7 +76,6 @@ export class Companion {
   do(id){
     const row=this.entries.get(id)
     if(!row)return false
-    this.hello=false
     if(transient.has(id)){
       if(this.overlay?.id===id)return false
       this.overlay={id,age:0,clip:clips[row.clip],duration:row.seconds||1.5}
@@ -126,28 +123,9 @@ export class Companion {
   }
   end(dt,g){
     const {pose:p,age,id}=this
-    const t=g.time+this.phaseOffset,params=this.clip(age)
+    const t=g.time,params=this.clip(age)
     const goal={...neutral,...params}
-    if(this.name==='Kira'&&id==='listen'){
-      goal.tilt+=.141*ramp(.23,.7,2.28,2.94,age%7.12)
-      goal.ears+=.13*Math.sin(t*2.41)
-      goal.jaw+=.027
-    }
-    if(this.hello&&id==='listen'&&!g.quiet){
-      // A quick play bow, then lift one ear and wait for a hand.
-      const bow=ramp(0,.29,.39,.75,age)
-      goal.crouch+=.81*bow
-      goal.sniff+=.31*bow
-      goal.ears=.15+.7*smooth(.37,.95,age)
-      goal.tilt=.32*ramp(.41,.89,1.48,2.25,age)
-      goal.jaw=.73-.27*bow
-      goal.lean=.18*bow
-      if(age>2.35)this.hello=false
-    }
-    if(this.overlay){
-      Object.assign(goal,this.overlay.clip(this.overlay.age))
-      if(this.name==='Kira'&&this.overlay.id==='tilt')goal.tilt*=-.91
-    }
+    if(this.overlay)Object.assign(goal,this.overlay.clip(this.overlay.age))
     const speedAlong=smooth(.04,1.4,this.speed)
     this.pace=mix(this.pace,speedAlong,damp(dt,.065))
     this.race=mix(this.race,smooth(1.65,4.4,this.speed),damp(dt,.088))
