@@ -17,12 +17,12 @@
     {"at": 1.13, "pitch": 0.96, "volume": 0.34}
   ],
   "giftAt": [4.82,2.16],
-  "message": ["I","RUFF","Youuuuuu!!"],
-  "wordSeconds": [3.4,4.5,5.55],
+  "message": ["I","Ruff","you!!"],
+  "wordSeconds": [18.8,19.67,20.54],
   "barkWord": 1,
   "closingBarks": [
     {"beforeEnd": 1.10, "pitch": 1.07, "volume": 0.34},
     {"beforeEnd": 0.53, "pitch": 0.96, "volume": 0.32}
   ],
-  "displaySeconds": 19
+  "displaySeconds": 25.5
 }

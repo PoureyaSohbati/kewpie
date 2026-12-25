@@ -44,7 +44,28 @@ function clean(g){
 
 assert.deepEqual(parcels.map(p=>p.name),['CJ','Steven','Michelle'])
 assert.equal(kiraBoughs.length,4)
-assert.equal(new Set([...boughs,...kiraBoughs].map(b=>b[0])).size,19)
+assert.equal(boughs.length,16)
+assert.ok(boughs.some(([id])=>id==='puppy'))
+// Both sets are batched. A missing node can hide a whole collection.
+for(const detail of ['', '-lite']){
+  const ids=new Set(),numbers=new Set()
+  for(const [name,plan] of [['keepsakes',boughs],['kira-charms',kiraBoughs]]){
+    const file=readFileSync(new URL('../art/'+name+detail+'.glb',import.meta.url))
+    assert.equal(file.readUInt32LE(8),file.length)
+    const doc=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)))
+    assert.equal(doc.nodes.length,plan.length)
+    assert.equal(doc.images.length,1)
+    assert.ok(Number.isInteger(doc.images[0].bufferView))
+    for(const {mesh,extras} of doc.nodes){
+      assert.equal(doc.meshes[mesh].primitives.length,2)
+      assert.ok(plan.some(([id])=>id===extras.id))
+      assert.ok(extras.loopAt.every(Number.isFinite))
+      ids.add(extras.id);numbers.add(extras.number)
+    }
+  }
+  assert.equal(ids.size,20)
+  assert.equal(numbers.size,20)
+}
 
 for(const name of ['','Guest','Kira','StevenX','CJ2','Michelle!']){
   const {g,p,advance}=tree({name})
@@ -178,4 +199,4 @@ for(const [i,{name}] of parcels.entries()){
   g.stopPlaying()
   clean(g)
 }
-console.log('Passed '+rounds+' toy rounds, 19 ornaments, Kewpie’s tricks, name checks, interruptions and return visits.')
+console.log('Passed '+rounds+' toy rounds, 20 ornaments, Kewpie’s tricks, name checks, interruptions and return visits.')

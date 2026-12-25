@@ -73,6 +73,9 @@ async function config(name){
 }
 
 async function start(){
+  // The standalone fireworks link never visits the hill. Embedded worlds
+  // always keep the full walk, even if the shared URL includes a section.
+  const shoreOnly=!link.embedded&&!freeWalk&&params.get('section')==='S14'
   const [route,storyConfig,handConfig,behaviours,voiceConfig,ornaments]=await Promise.all(['route','story','hands','behaviours','voice','ornaments'].map(config))
   storyConfig.touch=touch
   let land=makeLand(route)
@@ -85,14 +88,14 @@ async function start(){
       await loadMesh('kewpie',lite)
       return null
     }),
-    loadMaterials(renderer,lite)
+    loadMaterials(renderer,lite,shoreOnly)
   ])
   let draft=null,hill=null
-  if(mountain){
+  if(!shoreOnly&&mountain){
     const {readDraft}=await import('../map-studio/runtime.js')
     draft=await readDraft(land,lite,new URLSearchParams('mountain'))
     land=draft.land
-  }else{
+  }else if(!shoreOnly){
     const {winterHill,onHill}=await import('./first-hill.js')
     land=winterHill(route)
     hill=await onHill(land,lite)
@@ -104,16 +107,23 @@ async function start(){
   const present=lens(renderer,lite,model?.group,land.lastLight)
   const field=new T.Group()
   scene.add(field)
-  const light=atmosphere(scene,lite),pressed=new PressedGrass(lite)
-  const floor=draft?.blank?draft.flat(field):landscape(field,land,lite,pressed,exhibit)
-  land.lastLight?.init(renderer,floor)
-  const grass=draft?.blank?null:meadow(field,land,lite,pressed,exhibit?.trim)
-  if(draft&&land.surface)ornaments.tree.baseM[1]=land.rise
-  const tree=hill?hill.updateTree:draft?.pass?draft.updateTree:draft?.blank?()=>{}:christmasTree(field,ornaments,lite)
+  const light=atmosphere(scene,lite)
+  let grass,tree
+  if(!shoreOnly){
+    const pressed=new PressedGrass(lite)
+    const floor=draft?.blank?draft.flat(field):landscape(field,land,lite,pressed,exhibit)
+    land.lastLight?.init(renderer,floor)
+    if(!draft?.blank)grass=meadow(field,land,lite,pressed,exhibit?.trim)
+    if(draft&&land.surface)ornaments.tree.baseM[1]=land.rise
+    tree=hill?hill.updateTree:draft?.pass?draft.updateTree:draft?.blank?null:christmasTree(field,ornaments,lite)
+  }
   const tracks=new Tracks(scene)
   const ocean=pacific(scene,lite)
   const gift=new Parcel(scene)
   const display=fireworks(scene,storyConfig,lite)
+  // In a full walk, fetch the two portraits on arrival at the ocean.
+  // The shortcut starts right at the button, so wait for both first.
+  if(shoreOnly)await display.prepare()
   const mist=breath(cam),palms=new Palms(cam,lite),sound=new Sound()
   let modal=false,paused=false,ready=false,preview=link.embedded,focused=true
   let last=performance.now(),view=link.latest,pointer,handState='manual',messageTimer,hintTimer
@@ -172,7 +182,10 @@ async function start(){
   }
   const g=new Story(land,storyConfig,{sound,section,hint,toast,welcome,unlock,
     note(text){$('note').textContent=text},
-    shore(){voice.stop();resetControls(true);toast('')},
+    shore(){
+      voice.stop();resetControls(true);toast('')
+      if(!shoreOnly)display.prepare().catch(console.warn)
+    },
     isAsking:()=>['starting','loading'].includes(voice.state)},behaviours)
   const nameField=$('recipient')
   let chosenName=''
@@ -521,7 +534,7 @@ async function start(){
     if(!w||!h)return
     // Leave explicit Lite at 1x. A touch screen has room for a little
     // extra edge detail inside the original 785k pixel limit.
-    const passHD=!!(land.lastLight||land.firstHill)&&!lite
+    const passHD=!!(shoreOnly||land.lastLight||land.firstHill)&&!lite
     const density=lite?(params.has('lite')?1:1.33):passHD?2:1.68
     // Behind the door the hub is drawing as well, and most of this is hidden.
     const pixels=lite||preview?785000:passHD?4220000:2120000
@@ -550,6 +563,7 @@ async function start(){
     }
   }
   if(atTree)g.review('S11')
+  else if(shoreOnly)g.review('S14')
   const gifts=!freeWalk&&exhibit?.giftBatch?(await import('./presents.js')).giftsUI({
     scene,batch:exhibit.giftBatch,g,cam,canvas,sound,held,enterName,reset:resetControls,
     model,
@@ -572,7 +586,7 @@ async function start(){
     }
     const ratio=canvas.clientWidth/canvas.clientHeight
     doorway.draw(g,ratio,dt)
-    display(g,cam,canvas.height)
+    display.draw(g,cam,canvas.height)
     if(album?.active)album.frame()
     ocean(g)
     field.visible=!g.skyOnly&&!g.beach
@@ -581,7 +595,7 @@ async function start(){
     g.windPanel?.draw()
     light(cam,g,canvas.height)
     land.snowfall?.(g,canvas.height,dt)
-    tree(g,canvas.height)
+    tree?.(g,canvas.height)
     model?.update(g.dog,g,cam)
     taps.draw(g)
     tracks.update(g,model?.feet)

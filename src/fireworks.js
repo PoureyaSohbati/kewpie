@@ -3,6 +3,7 @@
 import * as T from '../lib/three.module.min.js'
 import {rng,ramp,smooth} from './land.js'
 import {maps} from './materials.js'
+import {portraitShell} from './portrait-shell.js'
 import {shells,stageExtent,firePosition} from './display.js'
 import {lettering} from './letters.js'
 
@@ -127,7 +128,7 @@ const letterVertex=inputs+`
     vec3 p=vec3(position.xy*unit,-1.);
     p.y+=middle+letterRise;
     dust=timing.z;
-    float life=smoothstep(-.05,.134,a)*(1.-smoothstep(until-3.32,until,t));
+    float life=smoothstep(-.05,.134,a)*(1.-smoothstep(until-1.46,until,t));
     float glitter=.84+.16*sin(7.12*a+timing.x*6.28);
     if(dust>.5){
       float drift=fract(a*.72+timing.y);
@@ -196,6 +197,7 @@ export function fireworks(scene,config,lite){
   const map=new T.DataTexture(veil,n,n)
   map.magFilter=map.minFilter=T.LinearFilter
   map.needsUpdate=true
+  const portrait=portraitShell(root,u,lite,cloud,spark,map)
   const glows=shells.map(e=>{
     const material=new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
     material.color.setRGB(...e[4])
@@ -205,7 +207,7 @@ export function fireworks(scene,config,lite){
     return sprite
   })
   const horizontal=writing(root,u,config,false,lite),vertical=writing(root,u,config,true,lite)
-  return (g,cam,height)=>{
+  function draw(g,cam,height){
     const s=g.shore
     root.visible=s?.stage==='show'
     if(!root.visible)return
@@ -238,5 +240,7 @@ export function fireworks(scene,config,lite){
     u.letterRise.value=.093+.161*smooth(.02,.49,axis.pos[0]/40+Math.sin(axis.yaw))
     const east=Math.sin(axis.yaw)+Math.cos(axis.yaw)*u.halfLine.value
     u.letterDepth.value=Math.min(48,(23-axis.pos[0])/Math.max(.01,east))
+    portrait.frame(g,cam)
   }
+  return {draw,prepare:portrait.prepare}
 }

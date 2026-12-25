@@ -18,9 +18,11 @@ export async function loadMesh(model,lite){
   if(!r.ok)throw Error('Could not load '+file)
   maps[model]=await r.arrayBuffer()
 }
-export async function loadMaterials(renderer,lite){
+export async function loadMaterials(renderer,lite,shoreOnly=false){
   const loader=new T.TextureLoader()
-  const list=['ridges','dome','meadow','valley','galaxy','skin','palm','soil','turf','turf-n','granite','granite-n','bark','bark-n','canopy','sprays','bough','grass','tufts','needles','fern','leaves','snow-n','sand','sand-n']
+  const list=['dome','valley','galaxy','skin','palm','sand','sand-n']
+  if(!shoreOnly)list.push('ridges','meadow','soil','turf','turf-n','granite','granite-n','bark','bark-n',
+    'canopy','sprays','bough','grass','tufts','needles','fern','leaves','snow-n')
   const base=new URL('../art/',import.meta.url)
   const loads=list.map(async name=>{
     const file=lite&&['ridges','dome','meadow','galaxy','skin','palm','canopy','sprays'].includes(name)?name+'-lite':

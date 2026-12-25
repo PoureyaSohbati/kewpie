@@ -190,9 +190,12 @@ function greetReader(g){
   }
   if(s.nextBark>=g.config.noteBarks.length)s.readAt=null
 }
-export function shoreStep(g,dt){
+export function shoreStep(g,dt,elapsed=dt){
   const s=g.shore,d=g.dog
-  s.age+=dt;s.t+=dt
+  // Keep the show on time even if the device renders below 18 fps.
+  // Limit jumps on a stall and keep movement on the physics timestep.
+  s.age+=dt
+  s.t+=s.stage==='show'?Math.max(dt,Math.min(elapsed,.25)):dt
   greetReader(g)
   tide(g)
   if(s.stage==='stars'){

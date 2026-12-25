@@ -1,6 +1,7 @@
 // The entire world shares one scene-referred linear buffer. Pool small
 // postprocess targets and keep the greeting, controls and text in the DOM.
 import * as T from '../lib/three.module.min.js'
+import {finale} from './display.js'
 import {Presentation} from './presentation.js'
 import {sun,values} from './materials.js'
 import {fieldGLSL,daylight} from './daylight.js'
@@ -204,7 +205,7 @@ export function lens(renderer,lite,firstLook,lastLight){
     point.applyMatrix4(cam.projectionMatrix)
     u.source.value.set(.5+.5*point.x,.5+.5*point.y)
     u.halo.value=behind||g.quiet||g.beach?0:values.sunset.value*Math.max(0,Math.min(1,(1.13-Math.max(Math.abs(point.x),Math.abs(point.y)))*6))
-    u.exposure.value=g.beach?1.06:1.03+.13*g.night
+    u.exposure.value=g.beach?1.06-finale(g)*(fp&&!g.quiet?.48:.23):1.03+.13*g.night
     const here=g.dog.pos
     const focus=point.set(here[0],g.height(...here)+.55-.3*g.dog.pose.down,here[1]).applyMatrix4(cam.matrixWorldInverse)
     const near=g.section==='S03'||g.section==='S04'||g.section==='S05'||g.section==='S06'

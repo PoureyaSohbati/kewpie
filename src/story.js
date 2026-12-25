@@ -258,7 +258,7 @@ export class Story {
       if(this.fx.isAsking())this.elapsed=Math.max(0,this.elapsed-dt)
       if(this.elapsed>=this.config.playSeconds&&this.idle>2&&!this.stay&&!this.fx.isAsking())startFetch(this)
     }else if(this.section==='S05'||this.section==='S06')fetchStep(this,dt)
-    else if(this.beach)shoreStep(this,dt)
+    else if(this.beach)shoreStep(this,dt,elapsed)
     else if(this.walk){
       walkStep(this,dt)
       if(this.snow)snowStep(this,dt)

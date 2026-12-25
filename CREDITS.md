@@ -1,6 +1,6 @@
 # Credits
 
-The nineteen photo ornaments use fifteen portraits of Kewpie and four of Kira supplied for this game. Kewpie uses the Motion Studio rig. The interactive toys, the costume, the holiday decorations, and the movements were made for this walk. Selected models and landscape textures use generated artwork, including 3D studies made with Higgsfield. The spatial view and thumbsticks are from Dreamspace.
+The twenty photo ornaments use sixteen portraits of Kewpie and four of Kira supplied for this game. Two of the supplied photographs inspired the final fireworks. The shells use points sampled from the portraits, with Kewpie in her red hat first and Kira in the garden second. Kewpie uses the Motion Studio rig. The interactive toys, the costume, the holiday decorations, and the movements were made for this walk. Selected models and landscape textures use generated artwork, including 3D studies made with Higgsfield. The spatial view and thumbsticks are from Dreamspace.
 
 ## Software
 
