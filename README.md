@@ -8,6 +8,7 @@ Choose **Where she leads** from your registered worlds for optional voice comman
 
 - **Desktop.** Use **WASD** to walk, **Shift** to run, and **Space** to interact. Use the mouse to look around, or turn with **←** and **→**. Press **I** to look up and **K** to look down. **Esc** releases mouse look.
 - **Touch.** Use the sticks to move and look around. Tap to interact and swipe to throw.
+- **Phone controller.** In the Dreamspace hub, press **Controller** and scan the code. The left stick walks, the right one looks, **Use** is Space, **Run** runs and **Move** goes through her tricks. **Back** returns to the hub.
 - **Settings.** Pause at any time. You can enable hand tracking here in a supported world or standalone browser. In the standalone game, choosing voice controls downloads an English speech model of about 40 MB. The standalone recognizer runs on your device.
 - For a lighter scene, add `?lite` to the main link. Reduced motion is available in settings. The ending has fireworks and brief flashes.
 

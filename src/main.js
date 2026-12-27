@@ -32,6 +32,7 @@ import {pacific} from './pacific.js'
 import {nearSnow} from './snow.js'
 import {Objects} from './objects.js'
 import {Kewpie} from './kewpie.js'
+import {phonePad} from './phone-pad.js'
 import {Sound} from './sound.js'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -49,8 +50,8 @@ const lite=params.has('lite')||touch||window!==top&&modest()
 const freeWalk=false
 const mountain=params.has('mountain')
 const canvas=$('world')
-let origin,applyView,applyName,profileName='',worldHello=false,onWorld
-const link=RiftView.connect(v=>applyView?.(v))
+let origin,applyView,applyPad,applyName,profileName='',worldHello=false,onWorld
+const link=RiftView.connect(v=>applyView?.(v),{onPad:pad=>applyPad?.(pad)})
 addEventListener('message',e=>{
   if(e.source!==parent||!link.embedded)return
   if(e.data?.rift==='view'&&e.data.mode==='play'&&link.latest?.mode==='play'){
@@ -515,11 +516,20 @@ async function start(){
     pointer=null
   })
   canvas.addEventListener('pointercancel',e=>{tugUp(e);pointer=null})
+  // Use is Space, and Move goes through her tricks. Back belongs to the hub.
+  const tricks=commands.filter(v=>/^[1-5]$/.test(v.key))
+  let nextTrick=0
+  applyPad=phonePad({move:$('movePad'),look:$('lookPad'),keys,blocked:held,
+    resume(){if(paused)resume()},
+    use(){sound.start();if(!grasp(g,'phone'))g.action()},
+    release(){yieldGrip(g,'phone')},
+    trick(){if(!tricks.length)return;sound.start();g.command(tricks[nextTrick++%tricks.length].id)},
+  })
   function controls(dt){
     desktop.step(dt)
     const look=$('lookPad'),axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
-    const turn=look.right+axis('ArrowRight','ArrowLeft'),tilt=look.forward+axis('KeyI','KeyK')
-    if(turn||tilt)g.aim(turn*dt*1.9,tilt*dt*1.1)
+    const [right,up]=look.turn(dt),turn=axis('ArrowRight','ArrowLeft'),tilt=axis('KeyI','KeyK')
+    if(right||up||turn||tilt)g.aim(right+turn*dt*1.9,up+tilt*dt*1.1)
     return {keys,move:$('movePad')}
   }
   function suspend(){
